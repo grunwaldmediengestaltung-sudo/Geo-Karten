@@ -1,0 +1,46 @@
+headersOrigin = "config"
+plugins = []
+
+[functions]
+
+  [functions."*"]
+
+[build]
+publish = "C:\\Users\\grunw\\Desktop\\GEO KARTEN\\public"
+publishOrigin = "config"
+commandOrigin = "ui"
+base = "C:\\Users\\grunw\\Desktop\\GEO KARTEN"
+
+  [build.environment]
+
+  [build.processing]
+
+    [build.processing.css]
+
+    [build.processing.html]
+
+    [build.processing.images]
+
+    [build.processing.js]
+
+  [build.services]
+
+[[headers]]
+for = "/*"
+
+  [headers.values]
+  Access-Control-Allow-Origin = "*"
+  Access-Control-Allow-Methods = "GET"
+  Cache-Control = "public, max-age=3600"
+
+[[redirects]]
+from = "/karte"
+to = "/geo-karten_34_.html"
+status = 200
+force = false
+
+  [redirects.query]
+
+  [redirects.conditions]
+
+  [redirects.headers]

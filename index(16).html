@@ -1,0 +1,2439 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>GEO//KARTEN</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+
+
+
+
+
+
+
+
+
+
+
+:root{--bg:#0d1117;--bg2:#161b22;--bg3:#1c2330;--border:#30363d;--accent:#58a6ff;--accent2:#3fb950;--text:#e6edf3;--muted:#8b949e;--warn:#d29922;--danger:#f85149;--font:'Courier New',Courier,monospace;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+.header{background:var(--bg2);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;gap:12px;flex-shrink:0;flex-wrap:wrap;}
+.logo{font-size:1.1rem;font-weight:bold;letter-spacing:3px;color:var(--accent);white-space:nowrap;}
+.logo span{color:var(--accent2);}
+.addr-row{display:flex;gap:8px;flex:1;min-width:220px;}
+.addr-row input{flex:1;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:0.85rem;padding:6px 10px;border-radius:4px;outline:none;}
+.addr-row input:focus{border-color:var(--accent);}
+.btn{background:transparent;border:1px solid var(--accent);color:var(--accent);font-family:var(--font);font-size:0.75rem;letter-spacing:2px;padding:6px 14px;cursor:pointer;border-radius:3px;white-space:nowrap;transition:background .15s,color .15s;}
+.btn:hover{background:var(--accent);color:var(--bg);}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.status{font-size:0.7rem;color:var(--warn);white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis;}
+.blink{animation:blink 1s step-end infinite;}
+@keyframes blink{50%{opacity:0;}}
+.main{display:flex;flex:1;overflow:hidden;}
+.sidebar{width:265px;background:var(--bg2);border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0;}
+.sidebar-title{font-size:0.65rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;padding:10px 12px 6px;border-bottom:1px solid var(--border);}
+.layer-group{border-bottom:1px solid var(--border);}
+.group-header{font-size:0.7rem;color:var(--accent2);letter-spacing:1px;text-transform:uppercase;padding:8px 12px 4px;background:var(--bg3);cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;}
+.group-header:hover{color:var(--fg);}
+.group-header .gh-arrow{font-size:0.65rem;transition:transform 0.2s;display:inline-block;}
+.group-header.collapsed .gh-arrow{transform:rotate(-90deg);}
+.group-content{overflow:hidden;}
+.group-content.collapsed{display:none;}
+.region-header{font-size:0.75rem;font-weight:bold;color:#58a6ff;letter-spacing:1.5px;text-transform:uppercase;padding:10px 12px 4px;background:#0d1117;border-bottom:1px solid #30363d;cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;}
+.region-header:hover{color:#fff;}
+.region-header .gh-arrow{font-size:0.7rem;transition:transform 0.2s;display:inline-block;}
+.region-header.collapsed .gh-arrow{transform:rotate(-90deg);}
+.region-content{overflow:hidden;}
+.region-content.collapsed{display:none;}
+.layer-item{display:flex;align-items:flex-start;gap:8px;padding:6px 12px;cursor:pointer;transition:background .1s;border-bottom:1px solid rgba(48,54,61,.4);}
+.layer-item:hover{background:var(--bg3);}
+.layer-item input[type=checkbox],.layer-item input[type=radio]{accent-color:var(--accent);margin-top:2px;flex-shrink:0;}
+.layer-info{flex:1;}
+.layer-name{font-size:0.75rem;color:var(--text);line-height:1.3;}
+.layer-sub{font-size:0.65rem;color:var(--muted);margin-top:2px;line-height:1.3;}
+.layer-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0;margin-top:3px;}
+.layer-dot.round{border-radius:50%;}
+.opacity-footer{padding:10px 12px;border-top:1px solid var(--border);}
+.map-wrap{flex:1;position:relative;}
+#map{width:100%;height:100%;}
+.map-coords{position:absolute;bottom:8px;left:8px;z-index:1000;background:rgba(13,17,23,.85);border:1px solid var(--border);padding:4px 8px;font-size:0.65rem;color:var(--muted);border-radius:3px;pointer-events:none;}
+.leaflet-control-zoom a{background:var(--bg2)!important;color:var(--accent)!important;border-color:var(--border)!important;}
+.leaflet-control-zoom a:hover{background:var(--bg3)!important;}
+.leaflet-control-attribution{background:rgba(13,17,23,.7)!important;color:var(--muted)!important;font-size:9px!important;}
+.leaflet-control-attribution a{color:var(--accent)!important;}
+.georef-mode #map{cursor:crosshair!important;}
+.crs-btn.crs-active{background:#3fb950!important;color:#0d1117!important;border-color:#3fb950!important;}
+.pdf-opt{display:block;text-align:center;padding:7px 4px;font-size:0.72rem;border:1px solid #30363d;border-radius:3px;cursor:pointer;color:#8b949e;transition:all .15s;}
+.pdf-opt:hover{border-color:#58a6ff;color:#58a6ff;}
+.pdf-opt.selected{border-color:#d29922;color:#d29922;background:rgba(210,153,34,.1);}
+kbd{border:1px solid #30363d;}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="logo">GEO<span>//</span>KARTEN</div>
+  <div class="addr-row">
+    <input type="text" id="address" placeholder="Adresse eingeben, z.B. Bahnhofstr. 12, Delmenhorst"/>
+    <button class="btn" id="btnSearch" onclick="geocodeAddress()">[ SUCHEN ]</button>
+  </div>
+  <div class="status" id="status"></div>
+  <div id="pdfProgress" style="display:none;align-items:center;gap:8px;min-width:180px;">
+    <div style="flex:1;background:#30363d;border-radius:3px;height:8px;overflow:hidden;">
+      <div id="pdfProgressBar" style="height:100%;width:0%;background:#d29922;border-radius:3px;transition:width 0.3s;"></div>
+    </div>
+    <div id="pdfProgressLabel" style="font-family:'Courier New',monospace;font-size:0.65rem;color:#d29922;white-space:nowrap;min-width:60px;">0%</div>
+  </div>
+  <button class="btn" id="btnGeoRef" onclick="toggleGeoRef()" style="border-color:#3fb950;color:#3fb950;">[ GEO REF ]</button>
+  <button class="btn" id="btnPdf" onclick="openPdfPanel()" style="border-color:#d29922;color:#d29922;">[ PDF EXPORT ]</button>
+</div>
+
+<div class="main">
+  <div class="sidebar">
+    <div class="sidebar-title">◆ Kartenlayer</div>
+
+    <div class="layer-group" style="padding:6px 12px 8px;">
+      <!-- Sichtbarer Button -->
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:0.6rem;color:#555;">◆ Kartenlayer</span>
+        <button onclick="openApiPanel()" title="API-Konfiguration"
+          style="font-size:0.6rem;padding:2px 8px;background:#21262d;border:1px solid #30363d;
+          color:#8b949e;border-radius:3px;cursor:pointer;letter-spacing:0.05em;">
+          API KEY
+        </button>
+      </div>
+
+      <!-- Passwort-Dialog -->
+      <div id="apiPwPanel" style="display:none;margin-top:6px;">
+        <div style="display:flex;gap:4px;align-items:center;">
+          <input type="password" id="apiPwInput" placeholder="Passwort…"
+            style="flex:1;font-size:0.65rem;padding:3px 6px;background:#0d1117;
+            border:1px solid #30363d;color:#c9d1d9;border-radius:3px;min-width:0;"
+            onkeydown="if(event.key==='Enter')checkApiPw()"/>
+          <button onclick="checkApiPw()"
+            style="font-size:0.6rem;padding:3px 7px;background:#21262d;border:1px solid #30363d;
+            color:#8b949e;border-radius:3px;cursor:pointer;">OK</button>
+        </div>
+        <div id="apiPwError" style="font-size:0.6rem;color:#e53935;margin-top:3px;display:none;">
+          Falsches Passwort
+        </div>
+      </div>
+
+      <!-- API-Konfiguration (nur nach Passwort) -->
+      <div id="apiConfigPanel" style="display:none;margin-top:6px;">
+        <div style="font-size:0.6rem;color:#8b949e;margin-bottom:4px;line-height:1.4;">
+          Google Geocoding API-Key:<br>
+          <a href="https://console.cloud.google.com" target="_blank"
+            style="color:#58a6ff;font-size:0.58rem;">console.cloud.google.com</a>
+          → Geocoding API → Anmeldedaten
+        </div>
+        <div style="display:flex;gap:5px;align-items:center;margin-bottom:4px;">
+          <input type="password" id="googleGeoKey" placeholder="AIzaSy…"
+            style="flex:1;font-size:0.65rem;padding:4px 6px;background:#0d1117;
+            border:1px solid #30363d;color:#c9d1d9;border-radius:3px;min-width:0;"
+            oninput="saveGeoKey(this.value)"/>
+          <span id="geoKeyStatus" style="font-size:0.65rem;color:#3fb950;white-space:nowrap;"></span>
+        </div>
+        <div style="display:flex;gap:4px;align-items:center;margin-bottom:2px;">
+          <input id="configUrl" type="text" placeholder="https://…/config.json"
+            style="flex:1;font-size:0.6rem;padding:3px 5px;background:#0d1117;
+            border:1px solid #30363d;color:#8b949e;border-radius:3px;min-width:0;"
+            onchange="saveConfigUrl(this.value)"/>
+        </div>
+        <div style="font-size:0.58rem;color:#555;line-height:1.4;">
+          config.json auf Netlify → alle PCs laden Key automatisch
+        </div>
+        <button onclick="closeApiPanel()"
+          style="margin-top:5px;font-size:0.6rem;padding:2px 8px;background:#21262d;
+          border:1px solid #30363d;color:#555;border-radius:3px;cursor:pointer;width:100%;">
+          Schließen
+        </button>
+      </div>
+    </div>
+
+    <!-- ══ BASISKARTE (einklappbar) ══════════════════════════════════════════ -->
+    <div class="layer-group">
+      <div class="group-header" onclick="toggleGroup(this)">Basiskarte <span class="gh-arrow">▾</span></div>
+      <div class="group-content">
+        <div class="layer-item" onclick="switchBase('tpp')">
+          <input type="radio" name="base" value="tpp" checked>
+          <div class="layer-info"><div class="layer-name">TopPlusOpen</div><div class="layer-sub">BKG · Standard</div></div>
+        </div>
+        <div class="layer-item" onclick="switchBase('farbe')">
+          <input type="radio" name="base" value="farbe">
+          <div class="layer-info"><div class="layer-name">basemap.de Farbe</div><div class="layer-sub">BKG · amtliche Karte DE</div></div>
+        </div>
+        <div class="layer-item" onclick="switchBase('osm')">
+          <input type="radio" name="base" value="osm">
+          <div class="layer-info"><div class="layer-name">OpenStreetMap</div><div class="layer-sub">OSM · Hausnummern vollständig</div></div>
+        </div>
+        <div class="layer-item" onclick="switchBase('sat')">
+          <input type="radio" name="base" value="sat">
+          <div class="layer-info"><div class="layer-name">Satellit / Luftbild</div><div class="layer-sub">ESRI World Imagery</div></div>
+        </div>
+        <div class="layer-item" onclick="switchBase('gmaps')">
+          <input type="radio" name="base" value="gmaps">
+          <div class="layer-info"><div class="layer-name">Google Maps Straße</div><div class="layer-sub">Google · Straßenkarte</div></div>
+        </div>
+        <div class="layer-item" onclick="switchBase('ghybrid')">
+          <input type="radio" name="base" value="ghybrid">
+          <div class="layer-info"><div class="layer-name">Google Hybrid</div><div class="layer-sub">Google · Satellit + Straßen</div></div>
+        </div>
+        <div class="layer-item" onclick="switchBase('gsat')">
+          <input type="radio" name="base" value="gsat">
+          <div class="layer-info"><div class="layer-name">Google Satellit</div><div class="layer-sub">Google · Luftbild</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ BREMEN ════════════════════════════════════════════════════════════ -->
+    <div class="region-block">
+      <div class="region-header" onclick="toggleRegion(this)">◆ Bremen <span class="gh-arrow">▾</span></div>
+      <div class="region-content">
+
+        <div class="layer-group">
+          <div class="group-header" onclick="toggleGroup(this)">Grundwasser Bremen (GDfB) <span class="gh-arrow">▾</span></div>
+          <div class="group-content">
+            <div class="layer-item" onclick="toggleWMS('hb_gw_mst')">
+              <input type="checkbox" id="cb_hb_gw_mst">
+              <div class="layer-dot round" style="background:#00b4d8;"></div>
+              <div class="layer-info"><div class="layer-name">Grundwassermessstellen HB</div><div class="layer-sub">geodienste.bremen.de</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('hb_gw_gleichen')">
+              <input type="checkbox" id="cb_hb_gw_gleichen">
+              <div class="layer-dot" style="background:#0077b6;"></div>
+              <div class="layer-info"><div class="layer-name">Grundwassergleichenplan HB</div><div class="layer-sub">GDfB · Druckspiegelhöhen mNN</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('bgr_hgw')">
+              <input type="checkbox" id="cb_bgr_hgw">
+              <div class="layer-dot" style="background:#023e8a;"></div>
+              <div class="layer-info"><div class="layer-name">Hintergrundwerte GW (HGW)</div><div class="layer-sub">BGR · deutschlandweit inkl. HB+NDS</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('bgr_sgwu')">
+              <input type="checkbox" id="cb_bgr_sgwu">
+              <div class="layer-dot" style="background:#1d6a96;"></div>
+              <div class="layer-info"><div class="layer-name">Schutzpotential GW-Überdeckung</div><div class="layer-sub">BGR · deutschlandweit</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('hb_gw_hoechststand')">
+              <input type="checkbox" id="cb_hb_gw_hoechststand">
+              <div class="layer-dot" style="background:#0096c7;"></div>
+              <div class="layer-info"><div class="layer-name">GW-Höchststand HB</div><div class="layer-sub">GDfB · Grundwasserhöchststand mNN</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('hb_geol_karte')">
+              <input type="checkbox" id="cb_hb_geol_karte">
+              <div class="layer-dot" style="background:#7b2d8b;"></div>
+              <div class="layer-info"><div class="layer-name">Geologische Karte HB 1:25.000</div><div class="layer-sub">GDfB · geodienste.bremen.de</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('nds_wrrl_gw_menge')">
+              <input type="checkbox" id="cb_nds_wrrl_gw_menge">
+              <div class="layer-dot round" style="background:#48cae4;"></div>
+              <div class="layer-info"><div class="layer-name">WRRL Messstellen Menge NDS+HB</div><div class="layer-sub">NLWKN · inkl. Bremen</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('nds_wrrl_gw_chem')">
+              <input type="checkbox" id="cb_nds_wrrl_gw_chem">
+              <div class="layer-dot round" style="background:#90e0ef;"></div>
+              <div class="layer-info"><div class="layer-name">WRRL Messstellen Chemie NDS+HB</div><div class="layer-sub">NLWKN · inkl. Bremen</div></div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /region-content HB -->
+    </div><!-- /region-block HB -->
+
+    <!-- ══ NIEDERSACHSEN ═══════════════════════════════════════════════════ -->
+    <div class="region-block">
+      <div class="region-header" onclick="toggleRegion(this)">◆ Niedersachsen <span class="gh-arrow">▾</span></div>
+      <div class="region-content">
+
+        <div class="layer-group">
+          <div class="group-header" onclick="toggleGroup(this)">Grundwasser (NLWKN/BGR) <span class="gh-arrow">▾</span></div>
+          <div class="group-content">
+            <div class="layer-item" onclick="toggleGwMst()">
+              <input type="checkbox" id="cb_gw_mst_cached">
+              <div class="layer-dot round" style="background:#1a9850;"></div>
+              <div class="layer-info">
+                <div class="layer-name">GW-Messstellen NDS <span style="color:#3fb950;font-size:0.6rem;">▸ CACHE</span></div>
+                <div class="layer-sub">NLWKN · lokal gespeichert · einmalig laden</div>
+              </div>
+            </div>
+            <div class="layer-item" onclick="refreshGwMst()" style="padding:3px 12px;">
+              <div style="flex:1;font-size:0.62rem;color:#8b949e;padding-left:20px;">↺ Neu laden &amp; Cache aktualisieren</div>
+            </div>
+            <div style="padding:3px 12px 3px 32px;display:flex;gap:4px;align-items:center;">
+              <button onclick="exportGwMstJson()" title="JSON-Datei für Netlify exportieren"
+                style="font-size:0.6rem;padding:2px 6px;background:#21262d;border:1px solid #30363d;color:#8b949e;border-radius:3px;cursor:pointer;white-space:nowrap;">
+                ⬇ JSON
+              </button>
+              <input id="netlifyUrl" type="text" placeholder="https://…/gw_messstellen.json"
+                style="flex:1;font-size:0.6rem;padding:2px 5px;background:#0d1117;border:1px solid #30363d;color:#c9d1d9;border-radius:3px;min-width:0;"
+                onchange="saveNetlifyUrl(this.value)" />
+            </div>
+            <div class="layer-item" onclick="toggleGwLive()">
+              <input type="checkbox" id="cb_gw_live">
+              <div class="layer-dot round" style="background:#00b4d8;border:2px solid #fff;"></div>
+              <div class="layer-info">
+                <div class="layer-name">GW-Stände Live NDS <span style="color:#00b4d8;font-size:0.6rem;">▸ LIVE</span></div>
+                <div class="layer-sub">grundwasserstandonline.nlwkn.de · 161 Messstellen · täglich</div>
+              </div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('gw_bericht_menge')">
+              <input type="checkbox" id="cb_gw_bericht_menge">
+              <div class="layer-dot" style="background:#2166ac;"></div>
+              <div class="layer-info"><div class="layer-name">Grundwasserbericht Menge</div><div class="layer-sub">NLWKN · NDS</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('gw_bericht_guete')">
+              <input type="checkbox" id="cb_gw_bericht_guete">
+              <div class="layer-dot" style="background:#4dac26;"></div>
+              <div class="layer-info"><div class="layer-name">Grundwasserbericht Güte</div><div class="layer-sub">NLWKN · NDS</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('gw_bk50_stufe')">
+              <input type="checkbox" id="cb_gw_bk50_stufe">
+              <div class="layer-dot" style="background:#74add1;"></div>
+              <div class="layer-info"><div class="layer-name">BK50 Grundwasserstufe</div><div class="layer-sub">Bodenkarte · NDS</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('gw_huek200')">
+              <input type="checkbox" id="cb_gw_huek200">
+              <div class="layer-dot" style="background:#1e8449;"></div>
+              <div class="layer-info"><div class="layer-name">Hydrogeol. Karte HÜK200</div><div class="layer-sub">BGR</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer-group">
+          <div class="group-header" onclick="toggleGroup(this)">Pegel &amp; Gewässer (NLWKN) <span class="gh-arrow">▾</span></div>
+          <div class="group-content">
+            <div class="layer-item" onclick="togglePegel()">
+              <input type="checkbox" id="cb_pegel">
+              <div class="layer-dot round" style="background:#0571b0;"></div>
+              <div class="layer-info"><div class="layer-name">Pegel Echtzeit (WSV)</div><div class="layer-sub">pegelonline.wsv.de · aktuell</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('gewaessernetz')">
+              <input type="checkbox" id="cb_gewaessernetz">
+              <div class="layer-dot" style="background:#3399ff;"></div>
+              <div class="layer-info"><div class="layer-name">Gewässernetz</div><div class="layer-sub">NDS · Fließgewässer</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('gewaessernetz_1ord')">
+              <input type="checkbox" id="cb_gewaessernetz_1ord">
+              <div class="layer-dot" style="background:#0044cc;"></div>
+              <div class="layer-info"><div class="layer-name">Gewässernetz 1. Ordnung</div><div class="layer-sub">NDS</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('einzugsgebiete')">
+              <input type="checkbox" id="cb_einzugsgebiete">
+              <div class="layer-dot" style="background:#a6cee3;"></div>
+              <div class="layer-info"><div class="layer-name">Einzugsgebiete</div><div class="layer-sub">Hydrographische Karte NDS</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer-group">
+          <div class="group-header" onclick="toggleGroup(this)">Überschwemmung NDS (NLWKN) <span class="gh-arrow">▾</span></div>
+          <div class="group-content">
+            <div class="layer-item" onclick="toggleWMS('nds_usg_vorlaeufig')">
+              <input type="checkbox" id="cb_nds_usg_vorlaeufig">
+              <div class="layer-dot" style="background:#2980b9;"></div>
+              <div class="layer-info"><div class="layer-name">Vorläufig ges. ÜSG</div><div class="layer-sub">NLWKN</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('nds_usg_verordnung')">
+              <input type="checkbox" id="cb_nds_usg_verordnung">
+              <div class="layer-dot" style="background:#1a5276;"></div>
+              <div class="layer-info"><div class="layer-name">Verordnungsflächen WHG §76</div><div class="layer-sub">NLWKN</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('nds_risiko78b')">
+              <input type="checkbox" id="cb_nds_risiko78b">
+              <div class="layer-dot" style="background:#a93226;"></div>
+              <div class="layer-info"><div class="layer-name">Risikogebiete §78b WHG</div><div class="layer-sub">NLWKN</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('hwrm_grenzen100')">
+              <input type="checkbox" id="cb_hwrm_grenzen100">
+              <div class="layer-dot" style="background:#e67e22;"></div>
+              <div class="layer-info"><div class="layer-name">Grenzen HQ100</div><div class="layer-sub">HWRM-RL</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('hwrm_tiefe100')">
+              <input type="checkbox" id="cb_hwrm_tiefe100">
+              <div class="layer-dot" style="background:#2471a3;"></div>
+              <div class="layer-info"><div class="layer-name">Wassertiefen HQ100</div><div class="layer-sub">HWRM-RL</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('hwrm_tiefeextrem')">
+              <input type="checkbox" id="cb_hwrm_tiefeextrem">
+              <div class="layer-dot" style="background:#154360;"></div>
+              <div class="layer-info"><div class="layer-name">Wassertiefen HQextrem</div><div class="layer-sub">HWRM-RL</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer-group">
+          <div class="group-header" onclick="toggleGroup(this)">Sonstiges (NDS) <span class="gh-arrow">▾</span></div>
+          <div class="group-content">
+            <div class="layer-item" onclick="toggleWMS('nds_wsz')">
+              <input type="checkbox" id="cb_nds_wsz">
+              <div class="layer-dot" style="background:#27ae60;"></div>
+              <div class="layer-info"><div class="layer-name">Wasserschutzgebiete</div><div class="layer-sub">NLWKN</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('nds_gwk')">
+              <input type="checkbox" id="cb_nds_gwk">
+              <div class="layer-dot" style="background:#117a65;"></div>
+              <div class="layer-info"><div class="layer-name">Grundwasserkörper</div><div class="layer-sub">WRRL · NLWKN</div></div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /region-content NDS -->
+    </div><!-- /region-block NDS -->
+
+    <!-- ══ DEUTSCHLAND ══════════════════════════════════════════════════════ -->
+    <div class="region-block">
+      <div class="region-header" onclick="toggleRegion(this)">◆ Deutschland <span class="gh-arrow">▾</span></div>
+      <div class="region-content">
+
+        <div class="layer-group">
+          <div class="group-header" onclick="toggleGroup(this)">Starkregen (BKG) <span class="gh-arrow">▾</span></div>
+          <div class="group-content">
+            <div class="layer-item" onclick="toggleWMS('srg_extrem')">
+              <input type="checkbox" id="cb_srg_extrem">
+              <div class="layer-dot" style="background:#0077cc;"></div>
+              <div class="layer-info"><div class="layer-name">Wassertiefe extrem</div><div class="layer-sub">BKG · 100mm/h</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('srg_selten')">
+              <input type="checkbox" id="cb_srg_selten">
+              <div class="layer-dot" style="background:#0055aa;"></div>
+              <div class="layer-info"><div class="layer-name">Wassertiefe selten HN100</div><div class="layer-sub">BKG · 100-jährl.</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('srg_fliessg')">
+              <input type="checkbox" id="cb_srg_fliessg">
+              <div class="layer-dot" style="background:#c0392b;"></div>
+              <div class="layer-info"><div class="layer-name">Fließgeschwindigkeit extrem</div><div class="layer-sub">BKG · m/s</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('srg_fliessri')">
+              <input type="checkbox" id="cb_srg_fliessri">
+              <div class="layer-dot" style="background:#7f8c8d;"></div>
+              <div class="layer-info"><div class="layer-name">Fließrichtung</div><div class="layer-sub">BKG</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer-group">
+          <div class="group-header" onclick="toggleGroup(this)">Topographie &amp; Höhen (BKG) <span class="gh-arrow">▾</span></div>
+          <div class="group-content">
+            <div class="layer-item" onclick="toggleWMS('dtk25')">
+              <input type="checkbox" id="cb_dtk25">
+              <div class="layer-dot" style="background:#6b705c;"></div>
+              <div class="layer-info"><div class="layer-name">DTK25 — Topo. Karte 1:25.000</div><div class="layer-sub">BKG · mit Höhenlinien</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('dtk50')">
+              <input type="checkbox" id="cb_dtk50">
+              <div class="layer-dot" style="background:#a7c957;"></div>
+              <div class="layer-info"><div class="layer-name">DTK50 — Topo. Karte 1:50.000</div><div class="layer-sub">BKG · mit Höhenlinien</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('dgm_colordem')">
+              <input type="checkbox" id="cb_dgm_colordem">
+              <div class="layer-dot" style="background:#d8b365;"></div>
+              <div class="layer-info"><div class="layer-name">DGM Höhenstufen farbig</div><div class="layer-sub">BKG · ATKIS-DGM5</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('dgm_hillshade')">
+              <input type="checkbox" id="cb_dgm_hillshade">
+              <div class="layer-dot" style="background:#8c510a;"></div>
+              <div class="layer-info"><div class="layer-name">DGM Hillshade</div><div class="layer-sub">BKG · Geländeschummerung</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('dgm_combshade')">
+              <input type="checkbox" id="cb_dgm_combshade">
+              <div class="layer-dot" style="background:#bf812d;"></div>
+              <div class="layer-info"><div class="layer-name">DGM Kombination</div><div class="layer-sub">BKG · Hillshade + Farbe</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('dgm_schummerung')">
+              <input type="checkbox" id="cb_dgm_schummerung">
+              <div class="layer-dot" style="background:#8c510a;"></div>
+              <div class="layer-info"><div class="layer-name">DGM Schummerung</div><div class="layer-sub">BKG · Geländemodell</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('dgm_hoehenstufen')">
+              <input type="checkbox" id="cb_dgm_hoehenstufen">
+              <div class="layer-dot" style="background:#d8b365;"></div>
+              <div class="layer-info"><div class="layer-name">DGM Höhenstufen</div><div class="layer-sub">BKG · Farbkodiert</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer-group">
+          <div class="group-header" onclick="toggleGroup(this)">Geologie (BGR) <span class="gh-arrow">▾</span></div>
+          <div class="group-content">
+            <div class="layer-item" onclick="toggleWMS('geo_gk1000')">
+              <input type="checkbox" id="cb_geo_gk1000">
+              <div class="layer-dot" style="background:#7d6608;"></div>
+              <div class="layer-info"><div class="layer-name">Geol. Karte 1:1.000.000</div><div class="layer-sub">GK1000 · BGR</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('geo_buek200')">
+              <input type="checkbox" id="cb_geo_buek200">
+              <div class="layer-dot" style="background:#6e2f1a;"></div>
+              <div class="layer-info"><div class="layer-name">Bodenübersichtskarte BÜK200</div><div class="layer-sub">BGR</div></div>
+            </div>
+            <div class="layer-item" onclick="toggleWMS('geo_huek200')">
+              <input type="checkbox" id="cb_geo_huek200">
+              <div class="layer-dot" style="background:#1e8449;"></div>
+              <div class="layer-info"><div class="layer-name">Hydrogeol. Karte HÜK200</div><div class="layer-sub">BGR</div></div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /region-content DE -->
+    </div><!-- /region-block DE -->
+
+    <div class="opacity-footer">
+      <div style="font-size:0.65rem;color:var(--muted);letter-spacing:1px;margin-bottom:6px;">WMS-TRANSPARENZ</div>
+      <input type="range" id="opacitySlider" min="20" max="100" value="70" style="width:100%;accent-color:var(--accent);" oninput="updateOpacity(this.value)">
+      <div style="font-size:0.65rem;color:var(--muted);text-align:right;margin-top:2px;" id="opacityLabel">70%</div>
+    </div>
+  </div>
+
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div class="map-coords" id="mapCoords">Klick = Koordinaten</div>
+  </div>
+</div>
+
+<!-- GEO REF PANEL -->
+<div id="georefPanel" style="
+  position:fixed;left:-320px;top:0;width:300px;height:100vh;
+  background:#161b22;border-right:1px solid #30363d;
+  z-index:5000;transition:left .3s ease;
+  display:flex;flex-direction:column;
+  font-family:'Courier New',monospace;color:#e6edf3;
+  box-shadow:4px 0 20px rgba(0,0,0,.5);">
+  <div style="padding:12px 14px;border-bottom:1px solid #30363d;display:flex;align-items:center;justify-content:space-between;">
+    <div style="color:#3fb950;font-size:0.8rem;letter-spacing:2px;">◆ GEO REF</div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <div id="georefCount" style="font-size:0.65rem;color:#8b949e;">0 Punkte</div>
+      <button onclick="clearGeoRefPins()" style="background:transparent;border:1px solid #f85149;color:#f85149;font-family:'Courier New',monospace;font-size:0.6rem;padding:2px 7px;cursor:pointer;border-radius:2px;">ALLE LÖSCHEN</button>
+      <button onclick="exportGeoRefCsv()" style="background:transparent;border:1px solid #58a6ff;color:#58a6ff;font-family:'Courier New',monospace;font-size:0.6rem;padding:2px 7px;cursor:pointer;border-radius:2px;">CSV</button>
+    </div>
+  </div>
+  <div style="padding:6px 10px;background:#0d1117;border-bottom:1px solid #30363d;display:flex;align-items:center;gap:6px;">
+    <span style="font-size:0.6rem;color:#8b949e;">KBS:</span>
+    <button class="crs-btn crs-active" data-crs="UTM32" onclick="setGeoRefCRS('UTM32')"
+      style="background:transparent;border:1px solid #3fb950;color:#3fb950;font-family:'Courier New',monospace;font-size:0.6rem;padding:2px 7px;cursor:pointer;border-radius:2px;">UTM32</button>
+    <button class="crs-btn" data-crs="UTM33" onclick="setGeoRefCRS('UTM33')"
+      style="background:transparent;border:1px solid #30363d;color:#8b949e;font-family:'Courier New',monospace;font-size:0.6rem;padding:2px 7px;cursor:pointer;border-radius:2px;">UTM33</button>
+    <button class="crs-btn" data-crs="GK" onclick="setGeoRefCRS('GK')"
+      style="background:transparent;border:1px solid #30363d;color:#8b949e;font-family:'Courier New',monospace;font-size:0.6rem;padding:2px 7px;cursor:pointer;border-radius:2px;">GK</button>
+    <button class="crs-btn" data-crs="WGS84" onclick="setGeoRefCRS('WGS84')"
+      style="background:transparent;border:1px solid #30363d;color:#8b949e;font-family:'Courier New',monospace;font-size:0.6rem;padding:2px 7px;cursor:pointer;border-radius:2px;">WGS84</button>
+    <span style="font-size:0.6rem;color:#8b949e;margin-left:4px;">| Klick = Pin setzen</span>
+  </div>
+  <div id="georefList" style="flex:1;overflow-y:auto;padding:6px 0;"></div>
+</div>
+
+<!-- PDF EXPORT PANEL -->
+<div id="pdfOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9000;"></div>
+<div id="pdfPanel" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:9001;background:#161b22;border:1px solid #30363d;border-radius:6px;padding:20px;font-family:'Courier New',monospace;color:#e6edf3;width:380px;">
+  <div style="font-size:1rem;color:#d29922;letter-spacing:3px;margin-bottom:16px;">PDF // EXPORT</div>
+  <div style="font-size:0.65rem;color:#8b949e;letter-spacing:1px;margin-bottom:4px;">FORMAT</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-bottom:14px;">
+    <label id="lbl_a4hoch" class="pdf-opt selected" onclick="setPdfFmt('A4','hoch')">A4<br>Hoch</label>
+    <label id="lbl_a4quer" class="pdf-opt" onclick="setPdfFmt('A4','quer')">A4<br>Quer</label>
+    <label id="lbl_a3hoch" class="pdf-opt" onclick="setPdfFmt('A3','hoch')">A3<br>Hoch</label>
+    <label id="lbl_a3quer" class="pdf-opt" onclick="setPdfFmt('A3','quer')">A3<br>Quer</label>
+  </div>
+  <div style="font-size:0.65rem;color:#8b949e;letter-spacing:1px;margin-bottom:4px;">MAßSTAB</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:14px;">
+    <label id="lbl_s1000"  class="pdf-opt" onclick="setPdfScale(1000)">1:1.000</label>
+    <label id="lbl_s2500"  class="pdf-opt" onclick="setPdfScale(2500)">1:2.500</label>
+    <label id="lbl_s5000"  class="pdf-opt selected" onclick="setPdfScale(5000)">1:5.000</label>
+    <label id="lbl_s10000" class="pdf-opt" onclick="setPdfScale(10000)">1:10.000</label>
+    <label id="lbl_s25000" class="pdf-opt" onclick="setPdfScale(25000)">1:25.000</label>
+  </div>
+  <div style="font-size:0.65rem;color:#8b949e;margin-bottom:12px;">Auflösung: <span style="color:#58a6ff">400 dpi</span> &nbsp;|&nbsp; Pixelgröße: <span id="pdfPixelInfo" style="color:#58a6ff">—</span></div>
+  <div style="font-size:0.65rem;color:#8b949e;margin-bottom:12px;">Kartenbereich: <span id="pdfAreaInfo" style="color:#3fb950">—</span></div>
+  <div style="display:flex;gap:8px;margin-top:4px;">
+    <button onclick="activatePdfPreview()" style="flex:1;background:transparent;border:1px solid #3fb950;color:#3fb950;font-family:'Courier New',monospace;font-size:0.75rem;padding:8px;cursor:pointer;border-radius:3px;">[ RAHMEN ANZEIGEN ]</button>
+    <button onclick="closePdfPanel()" style="background:transparent;border:1px solid #30363d;color:#8b949e;font-family:'Courier New',monospace;font-size:0.75rem;padding:8px;cursor:pointer;border-radius:3px;">[ ABBRECHEN ]</button>
+  </div>
+  <div style="font-size:0.65rem;color:#8b949e;margin-top:10px;text-align:center;">Karte verschieben → <kbd style="background:#1c2330;padding:2px 5px;border-radius:2px;color:#d29922">ENTER</kbd> zum Exportieren &nbsp;|&nbsp; <kbd style="background:#1c2330;padding:2px 5px;border-radius:2px;color:#8b949e">ESC</kbd> Abbrechen</div>
+</div>
+
+<!-- PDF PREVIEW RAHMEN -->
+<div id="pdfFrame" style="display:none;position:absolute;pointer-events:none;z-index:800;border:2px solid #d29922;box-shadow:0 0 0 9999px rgba(0,0,0,.45);">
+  <div style="position:absolute;top:-22px;left:0;background:#d29922;color:#0d1117;font-family:'Courier New',monospace;font-size:10px;padding:2px 6px;white-space:nowrap;" id="pdfFrameLabel">A4 Hoch | 1:5.000 | 400dpi</div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+
+// ── Pin-Thumbnail via Mini-Map ───────────────────────────────
+function captureThumb(id, lat, lng) {
+  // Erstelle eine kleine versteckte Leaflet-Karte und mache davon Screenshot
+  var THUMB = 120;
+  var container = document.createElement('div');
+  container.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:' + THUMB + 'px;height:' + THUMB + 'px;z-index:-1;';
+  document.body.appendChild(container);
+
+  // Aktive Basiskarte ermitteln
+  var baseKey = 'tpp';
+  document.querySelectorAll('input[name=base]').forEach(function(r) {
+    if (r.checked) baseKey = r.value;
+  });
+  var tileUrls = {
+    tpp:   'https://sgx.geodatenzentrum.de/wmts_topplus_open/tile/1.0.0/web/default/WEBMERCATOR/{z}/{y}/{x}.png',
+    farbe: 'https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/de_basemapde_web_raster_farbe/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png',
+    osm:   'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    sat:   'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+  };
+  var tileUrl = tileUrls[baseKey] || tileUrls.tpp;
+
+  var miniMap = L.map(container, {
+    zoomControl: false, attributionControl: false,
+    dragging: false, scrollWheelZoom: false,
+    doubleClickZoom: false, boxZoom: false
+  }).setView([lat, lng], map.getZoom());
+
+  // Tiles laden und nach Abschluss Screenshot
+  var tileLayer = L.tileLayer(tileUrl, { maxZoom: 22, crossOrigin: true });
+  tileLayer.addTo(miniMap);
+
+  // Warten bis Tiles geladen sind, dann Canvas zeichnen
+  var attempts = 0;
+  var drawInterval = setInterval(function() {
+    attempts++;
+    var imgs = container.querySelectorAll('img.leaflet-tile-loaded');
+    if (imgs.length > 0 || attempts > 20) {
+      clearInterval(drawInterval);
+
+      var thumb = document.createElement('canvas');
+      thumb.width = thumb.height = THUMB;
+      var ctx = thumb.getContext('2d');
+      ctx.fillStyle = '#1c2330';
+      ctx.fillRect(0, 0, THUMB, THUMB);
+
+      // Tiles zeichnen
+      var tilePane = miniMap.getPanes().tilePane;
+      var allImgs = tilePane.querySelectorAll('img');
+      var mRect = container.getBoundingClientRect();
+
+      allImgs.forEach(function(img) {
+        if (!img.complete || img.naturalWidth === 0) return;
+        try {
+          var r = img.getBoundingClientRect();
+          ctx.drawImage(img, r.left - mRect.left, r.top - mRect.top,
+                        img.naturalWidth * (r.width/img.naturalWidth),
+                        img.naturalHeight * (r.height/img.naturalHeight));
+        } catch(e) {}
+      });
+
+      drawThumbOverlay(ctx, THUMB, id, lat, lng);
+      miniMap.remove();
+      document.body.removeChild(container);
+    }
+  }, 200);
+}
+
+function _captureThumb_old(id, lat, lng) {
+  var THUMB = 120;
+  var thumb = document.createElement('canvas');
+  thumb.width = thumb.height = THUMB;
+  var ctx = thumb.getContext('2d');
+  ctx.fillStyle = '#1c2330';
+  ctx.fillRect(0,0,THUMB,THUMB);
+
+  // Punkt in Kartenkoordinaten
+  var pt   = map.latLngToContainerPoint(L.latLng(lat, lng));
+  var zoom = map.getZoom();
+  var mapEl = map.getContainer();
+  var mRect = mapEl.getBoundingClientRect();
+
+  // Alle Tile <img> aus dem tilePane holen
+  var tilePane = map.getPanes().tilePane;
+  var imgs = tilePane.querySelectorAll('img');
+  var loaded = 0;
+  var total  = imgs.length;
+
+  if (total === 0) {
+    drawThumbOverlay(ctx, THUMB, id, lat, lng);
+    return;
+  }
+
+  imgs.forEach(function(img) {
+    var tryDraw = function() {
+      try {
+        // Position des Tiles relativ zum Map-Container
+        var iRect = img.getBoundingClientRect();
+        var ix = iRect.left - mRect.left;
+        var iy = iRect.top  - mRect.top;
+        // Quellkoordinaten: welcher Teil des Tiles soll in den Thumb?
+        var sx = pt.x - THUMB/2 - ix;
+        var sy = pt.y - THUMB/2 - iy;
+        ctx.drawImage(img, sx, sy, THUMB, THUMB, 0, 0, THUMB, THUMB);
+      } catch(e) {}
+      loaded++;
+      if (loaded >= total) {
+        drawThumbOverlay(ctx, THUMB, id, lat, lng);
+      }
+    };
+    if (img.complete && img.naturalWidth > 0) {
+      tryDraw();
+    } else {
+      img.onload = tryDraw;
+      loaded++;
+      if (loaded >= total) drawThumbOverlay(ctx, THUMB, id, lat, lng);
+    }
+  });
+}
+
+function drawThumbOverlay(ctx, size, id, lat, lng) {
+  // Fadenkreuz
+  ctx.strokeStyle = '#3fb950';
+  ctx.lineWidth   = 2;
+  ctx.beginPath();
+  ctx.moveTo(size/2-10,size/2); ctx.lineTo(size/2+10,size/2);
+  ctx.moveTo(size/2,size/2-10); ctx.lineTo(size/2,size/2+10);
+  ctx.stroke();
+  // Punkt
+  ctx.beginPath();
+  ctx.arc(size/2, size/2, 3, 0, Math.PI*2);
+  ctx.fillStyle = '#3fb950'; ctx.fill();
+  // Rahmen
+  ctx.strokeStyle = '#3fb950'; ctx.lineWidth = 1.5;
+  ctx.strokeRect(1,1,size-2,size-2);
+  // Nummer
+  ctx.font = 'bold 14px Courier New';
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'right';
+  ctx.fillText('#'+id, size-4, size-4);
+  // In Panel speichern
+  var canvas = ctx.canvas;
+  var dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+  var mi = georefMarkers.findIndex(function(m) { return m.id === id; });
+  if (mi !== -1) { georefMarkers[mi].thumb = dataUrl; renderGeoRefList(); }
+}
+
+// ═══════════════════════════════════════════════
+// KARTE
+// ═══════════════════════════════════════════════
+const map = L.map('map', {zoomControl:true, maxZoom:22}).setView([53.05, 8.63], 13);
+
+// ── BASISKARTEN ─────────────────────────────────
+const BASE = {
+  tpp: L.tileLayer(
+    'https://sgx.geodatenzentrum.de/wmts_topplus_open/tile/1.0.0/web/default/WEBMERCATOR/{z}/{y}/{x}.png',
+    {attribution:'© BKG TopPlusOpen', maxZoom:22}),
+  farbe: L.tileLayer(
+    'https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/de_basemapde_web_raster_farbe/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png',
+    {attribution:'© <a href="https://basemap.de">basemap.de</a>/BKG', maxZoom:22}),
+  osm: L.tileLayer(
+    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    {attribution:'© <a href="https://openstreetmap.org">OpenStreetMap</a> contributors', maxZoom:22, crossOrigin:true}),
+  sat: L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    {attribution:'© Esri World Imagery', maxZoom:22}),
+  gmaps: L.tileLayer(
+    'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+    {attribution:'© Google Maps', maxZoom:22, subdomains:['0','1','2','3']}),
+  ghybrid: L.tileLayer(
+    'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+    {attribution:'© Google Maps', maxZoom:22, subdomains:['0','1','2','3']}),
+  gsat: L.tileLayer(
+    'https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+    {attribution:'© Google Maps', maxZoom:22, subdomains:['0','1','2','3']})
+};
+BASE.tpp.addTo(map);
+
+function switchBase(key) {
+  Object.values(BASE).forEach(l => map.removeLayer(l));
+  BASE[key].addTo(map);
+  document.querySelectorAll('input[name=base]').forEach(r => r.checked = (r.value === key));
+}
+
+// ── GETFEATUREINFO: GW-Höchststand ──────────────────────────────────────────
+map.on('click', function(e) {
+  if (!wmsActive['hb_gw_hoechststand']) return;
+
+  var size = map.getSize();
+  var bounds = map.getBounds();
+  var sw = bounds.getSouthWest();
+  var ne = bounds.getNorthEast();
+  var bbox = sw.lng + ',' + sw.lat + ',' + ne.lng + ',' + ne.lat;
+
+  var point = map.latLngToContainerPoint(e.latlng);
+  var url = 'https://geo-karten.netlify.app/.netlify/functions/gdfb-proxy'
+    + '?Map=/var/www/html/SUBVIntern/Internet_wms.map'
+    + '&SERVICE=WMS&VERSION=1.1.1&REQUEST=GetFeatureInfo'
+    + '&LAYERS=Grundwasserhoechststand&QUERY_LAYERS=Grundwasserhoechststand'
+    + '&INFO_FORMAT=text/html'
+    + '&WIDTH=' + size.x + '&HEIGHT=' + size.y
+    + '&BBOX=' + bbox
+    + '&SRS=EPSG:4326'
+    + '&X=' + Math.round(point.x) + '&Y=' + Math.round(point.y);
+
+  fetch(url)
+    .then(function(r) { return r.text(); })
+    .then(function(html) {
+      // Höchststand-Wert aus HTML extrahieren
+      var match = html.match(/(\d[\d,\.]+)\s*\[?mNN\]?/i);
+      var content;
+      if (match) {
+        content = '<b>GW-Höchststand</b><br><span style="font-size:1.3em;color:#0096c7;">'
+          + match[1] + ' mNN</span>';
+      } else if (html.length > 20 && !html.includes('no features') && !html.includes('keine')) {
+        // Rohdaten zeigen falls kein direkter Match
+        var txt = html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().substring(0,200);
+        content = '<b>GW-Höchststand</b><br><small>' + txt + '</small>';
+      } else {
+        content = '<b>GW-Höchststand</b><br><small style="color:#888;">Kein Wert an dieser Stelle</small>';
+      }
+      L.popup().setLatLng(e.latlng).setContent(content).openOn(map);
+    })
+    .catch(function() {
+      L.popup().setLatLng(e.latlng)
+        .setContent('<b>GW-Höchststand</b><br><small style="color:#f85149;">Abfrage fehlgeschlagen (CORS?)</small>')
+        .openOn(map);
+    });
+});
+
+// ── WMS LAYER DEFINITIONEN ──────────────────────
+const WMS_DEF = {
+  srg_extrem:      {url:'https://sgx.geodatenzentrum.de/wms_starkregen', layers:'wasserhoehen_extrem'},
+  srg_selten:      {url:'https://sgx.geodatenzentrum.de/wms_starkregen', layers:'wasserhoehen_selten'},
+  srg_geschw:      {url:'https://sgx.geodatenzentrum.de/wms_starkregen', layers:'fliessgeschwindigkeiten_extrem'},
+  srg_richtung:    {url:'https://sgx.geodatenzentrum.de/wms_starkregen', layers:'richtung'},
+  nds_uesg:        {url:'https://www.umweltkarten-niedersachsen.de/arcgis/services/HWSchutz_wms/MapServer/WMSServer', layers:'vorlaeufig_gesicherte_Ueberschwemmungsgebiete_Niedersachsen_HWS'},
+  nds_verord:      {url:'https://www.umweltkarten-niedersachsen.de/arcgis/services/HWSchutz_wms/MapServer/WMSServer', layers:'Verordnungsflaechen_HWS'},
+  nds_risiko78b:   {url:'https://www.umweltkarten-niedersachsen.de/arcgis/services/HWSchutz_wms/MapServer/WMSServer', layers:'Risikogebiete_außerhalb_von_Überschwemmungsgebieten_§_78b_WHG57900'},
+  hwrm_grenzen100: {url:'https://www.umweltkarten-niedersachsen.de/arcgis/services/HWRM_wms/MapServer/WMSServer', layers:'Grenzen_der_Risikogebiete_HQ100'},
+  hwrm_tiefe100:   {url:'https://www.umweltkarten-niedersachsen.de/arcgis/services/HWRM_wms/MapServer/WMSServer', layers:'Wassertiefen_Binnenland_HQ100'},
+  hwrm_tiefeextrem:{url:'https://www.umweltkarten-niedersachsen.de/arcgis/services/HWRM_wms/MapServer/WMSServer', layers:'Wassertiefen_Binnenland_HQExtrem'},
+  geo_gk1000:      {url:'https://services.bgr.de/wms/geologie/gk1000/', layers:'GK1000'},
+  geo_buek200:     {url:'https://services.bgr.de/wms/boden/buek200/', layers:'BUeK200'},
+  geo_huek200:     {url:'https://services.bgr.de/wms/grundwasser/huek200/', layers:'HUeK200'},
+  nds_wsz:         {url:'https://www.umweltkarten-niedersachsen.de/arcgis/services/Natur_wms/MapServer/WMSServer', layers:'Wasserschutzgebiete'},
+  nds_gwk:         {url:'https://www.umweltkarten-niedersachsen.de/arcgis/services/Natur_wms/MapServer/WMSServer', layers:'Grundwasserkoerper_OWK'},
+
+  // Bremen Grundwasser
+  hb_gw_mst:        {url:'https://geodienste.bremen.de/wms_grundwassermessstellen_hb', layers:'Grundwassermessstellen'},
+  hb_gw_gleichen:   {url:'https://gdfbmapserver.marum.de/cgi-bin/mapserv', layers:'Grundwassergleichenplan', params:'Map=/var/www/html/SUBVIntern/Internet_wms.map'},
+  // BGR: Hintergrundwerte im Grundwasser (HGW) - deutschlandweit inkl. Bremen/NDS
+  bgr_hgw:          {url:'https://services.bgr.de/wms/grundwasser/hgw/', layers:'HGW'},
+  // BGR: Schutzpotential der Grundwasserüberdeckung
+  bgr_sgwu:         {url:'https://services.bgr.de/wms/grundwasser/sgwu/', layers:'SGWU'},
+  // GDfB Bremen: Grundwasserhöchststand mNN
+  hb_gw_hoechststand:{url:'https://geo-karten.netlify.app/.netlify/functions/gdfb-proxy', layers:'Grundwasserhoechststand', params:'Map=/var/www/html/SUBVIntern/Internet_wms.map', version:'1.1.1'},
+  hb_geol_karte:    {url:'https://geodienste.bremen.de/wms_geologische_karte', layers:'Geologische_Karte'},
+  nds_wrrl_gw_menge:{url:'https://www.umweltkarten-niedersachsen.de/arcgis/services/WRRL_wms/MapServer/WMSServer', layers:'Grundwassermessstellen_mengenmäßiger_Zustand'},
+  nds_wrrl_gw_chem: {url:'https://www.umweltkarten-niedersachsen.de/arcgis/services/WRRL_wms/MapServer/WMSServer', layers:'Grundwassermessstellen_chemischer_Zustand'},
+
+  // Topographische Höhenlinien / DGM (BKG · Deutschland)
+  dgm_hillshade:    {url:'https://sgx.geodatenzentrum.de/wms_basemapde_schummerung', layers:'de_basemapde_web_raster_hillshade'},
+  dgm_colordem:     {url:'https://sgx.geodatenzentrum.de/wms_basemapde_schummerung', layers:'de_basemapde_web_raster_colordem'},
+  dgm_combshade:    {url:'https://sgx.geodatenzentrum.de/wms_basemapde_schummerung', layers:'de_basemapde_web_raster_combshade'},
+  // DTK25 Topographische Karte 1:25.000 (enthält Höhenlinien)
+  dtk25:            {url:'https://sgx.geodatenzentrum.de/wms_dtk25', layers:'dtk25'},
+  // DTK50
+  dtk50:            {url:'https://sgx.geodatenzentrum.de/wms_dtk50', layers:'dtk50'},
+
+  // Grundwasser — NLWKN (Layer-Namen aus GetCapabilities)
+  // ArcGIS WMS: Layer-Namen entsprechen den <Title>-Tags, Leerzeichen durch _ ersetzt
+  gw_messstellen:  {url:'https://www.umweltkarten-niedersachsen.de/arcgis/services/Grundwasser_wms/MapServer/WMSServer', layers:'Grundwasserstandsmessstellen'},
+  gw_bericht_menge:{url:'https://www.umweltkarten-niedersachsen.de/arcgis/services/Hydro_wms/MapServer/WMSServer', layers:'Grundwasserbericht_Menge'},
+  gw_bericht_guete:{url:'https://www.umweltkarten-niedersachsen.de/arcgis/services/Hydro_wms/MapServer/WMSServer', layers:'Nitrat'},
+  gw_bk50_stufe:   {url:'https://www.umweltkarten-niedersachsen.de/arcgis/services/Hydro_wms/MapServer/WMSServer', layers:'BK50_-_Auswertung_Grundwasserstufe'},
+  gw_huek200:      {url:'https://services.bgr.de/wms/grundwasser/huek200/', layers:'HUeK200'},
+
+  // Pegel & Gewässer — NLWKN Hydro WMS  
+  pegel_guen:      {url:'https://www.umweltkarten-niedersachsen.de/arcgis/services/Hydro_wms/MapServer/WMSServer', layers:'Pegelmessnetz_GÜN'},
+  gewaessernetz:   {url:'https://www.umweltkarten-niedersachsen.de/arcgis/services/Hydro_wms/MapServer/WMSServer', layers:'Gewässernetz_mit_Fließrichtung'},
+  gewaessernetz_1ord:{url:'https://www.umweltkarten-niedersachsen.de/arcgis/services/Hydro_wms/MapServer/WMSServer', layers:'Gewässernetz_1._Ordnung'},
+  einzugsgebiete:  {url:'https://www.umweltkarten-niedersachsen.de/arcgis/services/Hydro_wms/MapServer/WMSServer', layers:'Einzugsgebiete_4._Unterteilung'},
+
+  // Höhenlinien / DGM — BKG Schummerung WMTS
+  dgm_schummerung: {url:'https://sgx.geodatenzentrum.de/wmts_basemapde_schummerung', layers:'de_basemapde_web_raster_combshade', wms:false},
+  dgm_hoehenstufen:{url:'https://sgx.geodatenzentrum.de/wmts_basemapde_schummerung', layers:'de_basemapde_web_raster_colordem', wms:false}
+};
+
+let wmsOpacity = 0.7;
+const wmsActive = {};
+
+function toggleWMS(key) {
+  const cb = document.getElementById('cb_' + key);
+  if (!cb) return;
+  cb.checked = !cb.checked;
+  if (cb.checked) {
+    if (wmsActive[key]) return;
+    const def = WMS_DEF[key];
+    // Hinweis für langsame Layer
+    if (key === 'gw_messstellen' || key === 'pegel_guen') {
+      setStatus('Layer wird geladen — Grundwassermessstellen benötigen etwas Zeit…', false);
+    }
+    if (def.wms === false) {
+      // WMTS tile layer (Schummerung etc.)
+      wmsActive[key] = L.tileLayer(
+        def.url + '/tile/1.0.0/' + def.layers + '/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png',
+        {attribution:'© BKG', maxZoom:19, opacity:wmsOpacity}
+      ).addTo(map);
+    } else {
+      var wmsOpts = {
+        layers: def.layers, format:'image/png',
+        transparent:true, version:(def.version||'1.3.0'), opacity:wmsOpacity
+      };
+      // Extra URL params (z.B. für MapServer)
+      var wmsUrl = def.url;
+      if (def.params) wmsUrl += '?' + def.params;
+      wmsActive[key] = L.tileLayer.wms(wmsUrl, wmsOpts).addTo(map);
+      wmsActive[key].on('tileerror', function() {
+        setStatus('⚠ Layer "' + (def.layers || key) + '": Tiles konnten nicht geladen werden (CORS/URL?)', false);
+      });
+    }
+  } else {
+    if (wmsActive[key]) { map.removeLayer(wmsActive[key]); delete wmsActive[key]; }
+  }
+}
+
+function updateOpacity(v) {
+  wmsOpacity = v / 100;
+  document.getElementById('opacityLabel').textContent = v + '%';
+  Object.values(wmsActive).forEach(l => l.setOpacity(wmsOpacity));
+}
+
+// ── KANALDECKEL (OSM / OVERPASS) ────────────────
+
+// ── GEOCODING ───────────────────────────────────
+let addrMarker = null;
+var GOOGLE_GEO_KEY = '';
+var CONFIG_URL_KEY  = 'geo_config_url';
+// ── Netlify-URLs (zentral, fest eingebaut) ──────────────────────────────────
+var NETLIFY_BASE    = 'https://geo-karten.netlify.app';
+var NETLIFY_CONFIG  = NETLIFY_BASE + '/config.json';
+var NETLIFY_GW_MST  = NETLIFY_BASE + '/gw_messstellen.json';
+// Key NICHT aus localStorage laden – immer frisch von config.json
+// (verhindert dass alter gecachter Key den neuen überschreibt)
+GOOGLE_GEO_KEY = '';
+
+// Config-Promise – geocodeAddress wartet darauf
+var configReady = null;
+
+window.addEventListener('load', function() {
+  var cu = document.getElementById('configUrl');
+  if (cu) cu.value = NETLIFY_CONFIG;
+  configReady = loadCentralConfig(NETLIFY_CONFIG);
+});
+
+function loadCentralConfig(url) {
+  return fetch(url)
+    .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(cfg) {
+      if (cfg.googleGeoKey) {
+        applyGeoKey(cfg.googleGeoKey);
+        // Key nicht cachen – immer von config.json laden
+      }
+    })
+    .catch(function(e) {
+      if (GOOGLE_GEO_KEY) applyGeoKey(GOOGLE_GEO_KEY);
+      console.warn('Config-Load Fehler:', e.message);
+    });
+}
+
+function applyGeoKey(key) {
+  GOOGLE_GEO_KEY = key;
+  var inp = document.getElementById('googleGeoKey');
+  if (inp) inp.value = key;
+  var st = document.getElementById('geoKeyStatus');
+  if (st) st.textContent = '✓';
+}
+
+function saveConfigUrl(url) {
+  url = url.trim();
+  try { localStorage.setItem(CONFIG_URL_KEY, url); } catch(e) {}
+  if (url) loadCentralConfig(url);
+}
+
+// Adresse parsen: "Straße HNR [PLZ] Stadt"
+function parseAddress(q) {
+  q = q.trim().replace(/,/g, ' ').replace(/\s+/g, ' ');
+  // PLZ extrahieren und entfernen
+  var plz = '';
+  var plzM = q.match(/\b(\d{5})\b/);
+  if (plzM) { plz = plzM[1]; q = q.replace(plzM[1], '').replace(/\s+/g, ' ').trim(); }
+  // Muster: "Straßenname HNR Stadt"  z.B. "Mühlenstraße 60 Delmenhorst"
+  var m = q.match(/^(.+?)\s+(\d+\s*[a-zA-ZäöüÄÖÜ]?)\s+(.+)$/);
+  if (m) return {
+    streetName: m[1].trim(),
+    housenumber: m[2].trim(),
+    street: m[1].trim() + ' ' + m[2].trim(),
+    city: m[3].trim(),
+    plz: plz
+  };
+  return { street: null, city: null, streetName: null, housenumber: null, plz: plz };
+}
+
+function toggleGeoKeyPanel() {}
+
+function openApiPanel() {
+  // Wenn bereits entsperrt (Panel sichtbar) → einfach aufklappen
+  var cfg = document.getElementById('apiConfigPanel');
+  var pw  = document.getElementById('apiPwPanel');
+  if (cfg.style.display !== 'none') { cfg.style.display = 'none'; pw.style.display = 'none'; return; }
+  // Passwort-Feld anzeigen
+  pw.style.display = 'block';
+  document.getElementById('apiPwInput').value = '';
+  document.getElementById('apiPwError').style.display = 'none';
+  document.getElementById('apiPwInput').focus();
+}
+
+function checkApiPw() {
+  var val = document.getElementById('apiPwInput').value;
+  if (val === 'Schluff') {
+    document.getElementById('apiPwPanel').style.display = 'none';
+    document.getElementById('apiConfigPanel').style.display = 'block';
+    document.getElementById('apiPwError').style.display = 'none';
+  } else {
+    document.getElementById('apiPwError').style.display = 'block';
+    document.getElementById('apiPwInput').value = '';
+    document.getElementById('apiPwInput').focus();
+  }
+}
+
+function closeApiPanel() {
+  document.getElementById('apiConfigPanel').style.display = 'none';
+  document.getElementById('apiPwPanel').style.display = 'none';
+}
+
+function saveGeoKey(val) {
+  GOOGLE_GEO_KEY = val.trim();
+  try { localStorage.setItem('google_geo_key', GOOGLE_GEO_KEY); } catch(e) {}
+  document.getElementById('geoKeyStatus').textContent = GOOGLE_GEO_KEY ? '✓ gespeichert' : '';
+}
+
+async function geocodeAddress() {
+  const q = document.getElementById('address').value.trim();
+  if (!q) return;
+  document.getElementById('btnSearch').disabled = true;
+  setStatus('Adresse suchen…', true);
+  try {
+    // Warten bis config.json geladen (Key verfügbar)
+    if (configReady) await configReady;
+    // Google Geocoding wenn Key vorhanden – deutlich präziser bei Hausnummern
+    if (GOOGLE_GEO_KEY) {
+      const url = 'https://maps.googleapis.com/maps/api/geocode/json?address='
+        + encodeURIComponent(q) + '&region=de&language=de&key=' + GOOGLE_GEO_KEY;
+      const r = await fetch(url, {referrerPolicy: 'origin'});
+      const d = await r.json();
+      if (d.status === 'REQUEST_DENIED') throw new Error('REQUEST_DENIED: ' + (d.error_message || 'kein Detail'));
+      if (d.status === 'INVALID_REQUEST') throw new Error('INVALID_REQUEST: ' + (d.error_message || ''));
+      if (d.status === 'ZERO_RESULTS' || !d.results || !d.results.length) {
+        setStatus('Nicht gefunden', false); return;
+      }
+      const loc = d.results[0].geometry.location;
+      const ll  = [loc.lat, loc.lng];
+      const name = d.results[0].formatted_address;
+      map.setView(ll, 18);
+      if (addrMarker) map.removeLayer(addrMarker);
+      addrMarker = L.circleMarker(ll, {radius:8, color:'#58a6ff', fillColor:'#58a6ff', fillOpacity:.9, weight:2})
+        .bindPopup('<div style="font-family:monospace;font-size:12px;color:#111"><b>' + name + '</b><br>' + loc.lat.toFixed(6) + ', ' + loc.lng.toFixed(6) + '</div>')
+        .addTo(map).openPopup();
+      setStatus('◆ ' + name, false);
+      return;
+    }
+
+    // Fallback 1: Photon (komoot) – strukturierte Suche für Hausnummerngenauigkeit
+    var parsed = parseAddress(q);
+    var photonUrl;
+    if (parsed.streetName && parsed.housenumber && parsed.city) {
+      // Strukturiert: Straße + HNR + Stadt getrennt → trifft exakte Hausnummer
+      photonUrl = 'https://photon.komoot.io/api/?q='
+        + encodeURIComponent(parsed.streetName + ' ' + parsed.housenumber + ' ' + parsed.city)
+        + '&limit=5&lang=de';
+    } else {
+      photonUrl = 'https://photon.komoot.io/api/?q=' + encodeURIComponent(q) + '&limit=5&lang=de';
+    }
+    var r = await fetch(photonUrl);
+    var pd = await r.json();
+    // Exakte Hausnummer aus Eingabe als Filter
+    var wantedHnr = parsed.housenumber ? parsed.housenumber.toLowerCase() : null;
+    var features = (pd.features || []).filter(function(f) {
+      if (!f.properties || !f.properties.housenumber) return false;
+      if (!wantedHnr) return true;
+      return f.properties.housenumber.toString().toLowerCase() === wantedHnr;
+    });
+    // Kein exakter Treffer → alle mit Hausnummer
+    if (!features.length) features = (pd.features || []).filter(function(f) {
+      return f.properties && f.properties.housenumber;
+    });
+    if (!features.length) features = pd.features || [];
+    if (features.length) {
+      var f = features[0];
+      var coords = f.geometry.coordinates; // [lng, lat]
+      var ll = [coords[1], coords[0]];
+      var p = f.properties;
+      var label = [p.name, p.housenumber, p.street, p.postcode, p.city].filter(Boolean).join(' ');
+      map.setView(ll, 18);
+      if (addrMarker) map.removeLayer(addrMarker);
+      addrMarker = L.circleMarker(ll, {radius:8, color:'#58a6ff', fillColor:'#58a6ff', fillOpacity:.9, weight:2})
+        .bindPopup('<div style="font-family:monospace;font-size:12px;color:#111"><b>' + label + '</b><br>'
+          + coords[1].toFixed(6) + ', ' + coords[0].toFixed(6) + '</div>')
+        .addTo(map).openPopup();
+      setStatus('◆ ' + label, false);
+      return;
+    }
+    // Fallback 2: Nominatim
+    var r2 = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q='
+      + encodeURIComponent(q), {headers: {'Accept-Language': 'de'}});
+    var d2 = await r2.json();
+    if (!d2.length) { setStatus('Nicht gefunden – Google API-Key für Hausnummern-Genauigkeit empfohlen', false); return; }
+    var ll2 = [+d2[0].lat, +d2[0].lon];
+    map.setView(ll2, 17);
+    if (addrMarker) map.removeLayer(addrMarker);
+    addrMarker = L.circleMarker(ll2, {radius:8, color:'#58a6ff', fillColor:'#58a6ff', fillOpacity:.9, weight:2})
+      .bindPopup('<div style="font-family:monospace;font-size:12px;color:#111"><b>' + d2[0].display_name + '</b><br>' + d2[0].lat + ', ' + d2[0].lon + '</div>')
+      .addTo(map).openPopup();
+    setStatus('◆ ' + d2[0].display_name.slice(0, 70), false);
+  } catch(e) { setStatus('Fehler: ' + e.message, false); }
+  finally { document.getElementById('btnSearch').disabled = false; }
+}
+document.getElementById('address').addEventListener('keydown', e => { if (e.key === 'Enter') geocodeAddress(); });
+
+// ── KOORDINATEN ANZEIGE ─────────────────────────
+map.on('click', e => {
+  document.getElementById('mapCoords').textContent =
+    'Lat: '+e.latlng.lat.toFixed(6)+'  Lng: '+e.latlng.lng.toFixed(6);
+});
+
+// ── STATUS ──────────────────────────────────────
+function setStatus(msg, loading) {
+  document.getElementById('status').innerHTML =
+    loading ? '<span class="blink">◆</span> '+msg : msg;
+}
+
+// ── FILE:// WARNUNG ─────────────────────────────
+// ─── PEGELONLINE ECHTZEIT-PEGEL ──────────────────────────
+const pegelLayer = L.layerGroup();
+let pegelActive = false;
+let pegelLoading = false;
+let pegelTimer = null;
+
+function pegelIcon(wert, trend) {
+  const t = trend > 0 ? '▲' : trend < 0 ? '▼' : '●';
+  const col = trend > 0 ? '#e74c3c' : trend < 0 ? '#2980b9' : '#27ae60';
+  return L.divIcon({
+    html: `<div style="background:${col};color:#fff;font-family:monospace;font-size:10px;font-weight:bold;
+      padding:2px 4px;border-radius:3px;white-space:nowrap;border:1px solid rgba(0,0,0,.3);
+      box-shadow:0 1px 3px rgba(0,0,0,.4)">${wert} ${t}</div>`,
+    className: '', iconAnchor: [20, 10], popupAnchor: [0, -12]
+  });
+}
+
+async function loadPegel() {
+  if (!pegelActive || pegelLoading) return;
+  pegelLoading = true;
+  pegelLayer.clearLayers();
+  setStatus('Pegeldaten laden…', true);
+
+  // Alle Stationen mit aktuellem Messwert laden
+  const url = 'https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations.json?includeTimeseries=true&includeCurrentMeasurement=true';
+  try {
+    const r = await fetch(url);
+    const stations = await r.json();
+    const b = map.getBounds();
+    let n = 0;
+
+    stations.forEach(st => {
+      if (!st.latitude || !st.longitude) return;
+      if (!b.contains([st.latitude, st.longitude])) return;
+
+      // Wasserstand aus Zeitreihe W
+      const wSerie = (st.timeseries || []).find(ts => ts.shortname === 'W');
+      if (!wSerie || !wSerie.currentMeasurement) return;
+
+      const wert = wSerie.currentMeasurement.value;
+      const trend = wSerie.currentMeasurement.trend;
+      const zeit = new Date(wSerie.currentMeasurement.timestamp).toLocaleString('de-DE');
+      const einheit = wSerie.unit || 'cm';
+
+      const trendTxt = trend > 0 ? '▲ steigend' : trend < 0 ? '▼ fallend' : '● gleichbleibend';
+      const trendCol = trend > 0 ? '#e74c3c' : trend < 0 ? '#2980b9' : '#27ae60';
+
+      const popup = `<div style="font-family:monospace;font-size:12px;min-width:180px">
+        <b style="color:#0571b0">🌊 ${st.longname}</b><br>
+        <span style="color:#666;font-size:10px">${st.water ? st.water.longname : ''}</span>
+        <table style="margin-top:6px;font-size:11px;width:100%">
+          <tr><td style="color:#888">Wasserstand</td><td><b>${wert} ${einheit}</b></td></tr>
+          <tr><td style="color:#888">Trend</td><td style="color:${trendCol}">${trendTxt}</td></tr>
+          <tr><td style="color:#888">Stand</td><td>${zeit}</td></tr>
+          <tr><td style="color:#888">Gewässer</td><td>${st.water ? st.water.longname : '-'}</td></tr>
+        </table>
+        <div style="margin-top:6px">
+          <a href="https://www.pegelonline.wsv.de/gast/stammdaten/uebersicht?pegelnummer=${st.number}" 
+             target="_blank" style="color:#58a6ff;font-size:10px">Ganglinie auf Pegelonline ↗</a>
+        </div>
+      </div>`;
+
+      L.marker([st.latitude, st.longitude], {icon: pegelIcon(wert, trend)})
+        .bindPopup(popup, {maxWidth: 240})
+        .addTo(pegelLayer);
+      n++;
+    });
+
+    setStatus(`Pegel: ${n} Messstellen im Sichtbereich`, false);
+  } catch(e) {
+    setStatus('Pegel-Fehler: ' + e.message, false);
+  } finally {
+    pegelLoading = false;
+  }
+}
+
+function togglePegel() {
+  const cb = document.getElementById('cb_pegel');
+  cb.checked = !cb.checked;
+  pegelActive = cb.checked;
+  if (pegelActive) {
+    pegelLayer.addTo(map);
+    loadPegel();
+  } else {
+    map.removeLayer(pegelLayer);
+    pegelLayer.clearLayers();
+    setStatus('', false);
+  }
+}
+
+map.on('moveend zoomend', () => {
+  if (!pegelActive) return;
+  clearTimeout(pegelTimer);
+  pegelTimer = setTimeout(loadPegel, 1000);
+});
+
+// ═══════════════════════════════════════════════
+// PDF EXPORT
+// ═══════════════════════════════════════════════
+const PDF_DPI = 400;
+const PDF_SIZES = {
+  A4: { w: 210, h: 297 }, // mm
+  A3: { w: 297, h: 420 }
+};
+
+let pdfFmt   = 'A4';
+let pdfOrient = 'hoch';
+let pdfScale  = 5000;
+let pdfPreviewActive = false;
+
+function mmToInch(mm) { return mm / 25.4; }
+
+function getPdfPx() {
+  const s = PDF_SIZES[pdfFmt];
+  const wMm = pdfOrient === 'hoch' ? s.w : s.h;
+  const hMm = pdfOrient === 'hoch' ? s.h : s.w;
+  return {
+    px_w: Math.round(mmToInch(wMm) * PDF_DPI),
+    px_h: Math.round(mmToInch(hMm) * PDF_DPI),
+    mm_w: wMm, mm_h: hMm
+  };
+}
+
+function getPdfMeters() {
+  // Wie viele Meter deckt das PDF auf der Karte ab?
+  const { mm_w, mm_h } = getPdfPx();
+  return {
+    m_w: (mm_w / 1000) * pdfScale,
+    m_h: (mm_h / 1000) * pdfScale
+  };
+}
+
+function updatePdfInfo() {
+  const { px_w, px_h } = getPdfPx();
+  const { m_w, m_h } = getPdfMeters();
+  document.getElementById('pdfPixelInfo').textContent = px_w + ' × ' + px_h + ' px';
+  document.getElementById('pdfAreaInfo').textContent =
+    (m_w >= 1000 ? (m_w/1000).toFixed(2)+'km' : m_w+'m') + ' × ' +
+    (m_h >= 1000 ? (m_h/1000).toFixed(2)+'km' : m_h+'m');
+  document.getElementById('pdfFrameLabel').textContent =
+    pdfFmt + ' ' + (pdfOrient==='hoch'?'Hochformat':'Querformat') + ' | 1:' + pdfScale.toLocaleString('de') + ' | 400dpi';
+  if (pdfPreviewActive) updateFramePosition();
+}
+
+function setPdfFmt(fmt, orient) {
+  pdfFmt = fmt; pdfOrient = orient;
+  document.querySelectorAll('.pdf-opt[id^="lbl_a"]').forEach(el => el.classList.remove('selected'));
+  document.getElementById('lbl_'+fmt.toLowerCase()+orient.substring(0,1)).classList.add('selected');
+  updatePdfInfo();
+}
+
+function setPdfScale(s) {
+  pdfScale = s;
+  document.querySelectorAll('.pdf-opt[id^="lbl_s"]').forEach(el => el.classList.remove('selected'));
+  document.getElementById('lbl_s'+s).classList.add('selected');
+  updatePdfInfo();
+}
+
+function openPdfPanel() {
+  document.getElementById('pdfPanel').style.display = 'block';
+  document.getElementById('pdfOverlay').style.display = 'block';
+  updatePdfInfo();
+}
+
+function closePdfPanel() {
+  document.getElementById('pdfPanel').style.display = 'none';
+  document.getElementById('pdfOverlay').style.display = 'none';
+  deactivatePdfPreview();
+}
+
+// ── PREVIEW RAHMEN ───────────────────────────────
+function activatePdfPreview() {
+  closePdfPanelKeepActive();
+  pdfPreviewActive = true;
+  document.getElementById('pdfFrame').style.display = 'block';
+  updateFramePosition();
+  setStatus('PDF-Rahmen aktiv — Karte verschieben, dann ENTER drücken', false);
+}
+
+function closePdfPanelKeepActive() {
+  document.getElementById('pdfPanel').style.display = 'none';
+  document.getElementById('pdfOverlay').style.display = 'none';
+}
+
+function deactivatePdfPreview() {
+  pdfPreviewActive = false;
+  document.getElementById('pdfFrame').style.display = 'none';
+}
+
+function updateFramePosition() {
+  const frame   = document.getElementById('pdfFrame');
+  const mapCont = map.getContainer();
+  const center  = map.getCenter();
+  const { m_w, m_h } = getPdfMeters();
+  const cosLat  = Math.cos(center.lat * Math.PI / 180);
+
+  // Berechne BBox-Ecken (gleiche Formel wie exportPdf + debugBbox)
+  const dLng = (m_w / 2) / (111320 * cosLat);
+  const dLat = (m_h / 2) / 111320;
+  const llNW = L.latLng(center.lat + dLat, center.lng - dLng);
+  const llSE = L.latLng(center.lat - dLat, center.lng + dLng);
+
+  // Umrechnen in Container-Pixel
+  const pxNW = map.latLngToContainerPoint(llNW);
+  const pxSE = map.latLngToContainerPoint(llSE);
+
+  // Position relativ zur Map-Container-Position im DOM
+  const mRect  = mapCont.getBoundingClientRect();
+  const parent = frame.offsetParent ? frame.offsetParent.getBoundingClientRect() : {left:0,top:0};
+
+  const left = mRect.left - parent.left + pxNW.x;
+  const top  = mRect.top  - parent.top  + pxNW.y;
+  const w    = pxSE.x - pxNW.x;
+  const h    = pxSE.y - pxNW.y;
+
+  frame.style.left   = left + 'px';
+  frame.style.top    = top  + 'px';
+  frame.style.width  = w    + 'px';
+  frame.style.height = h    + 'px';
+}
+
+// Update frame on map move
+map.on('move zoom', function() {
+  if (pdfPreviewActive) updateFramePosition();
+});
+
+// ── ENTER → PDF ERZEUGEN ────────────────────────
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && pdfPreviewActive) {
+    e.preventDefault();
+    debugBbox();  // show bbox first, then export
+  }
+  if (e.key === 'Escape') {
+    if (pdfPreviewActive) deactivatePdfPreview();
+    else closePdfPanel();
+  }
+});
+
+
+// DEBUG: Zeige berechnete BBox als Rechteck auf der Karte
+let debugRect = null;
+function debugBbox() {
+  // Gleiche Berechnung wie exportPdf: Mittelpunkt + Maßstab
+  const { m_w: dbm_w, m_h: dbm_h } = getPdfMeters();
+  const dbCenter = map.getCenter();
+  const dbCos    = Math.cos(dbCenter.lat * Math.PI / 180);
+  const dbDLng   = (dbm_w / 2) / (111320 * dbCos);
+  const dbDLat   = (dbm_h / 2) / 111320;
+  const llNW = { lat: dbCenter.lat + dbDLat, lng: dbCenter.lng - dbDLng };
+  const llNE = { lat: dbCenter.lat + dbDLat, lng: dbCenter.lng + dbDLng };
+  const llSE = { lat: dbCenter.lat - dbDLat, lng: dbCenter.lng + dbDLng };
+  const llSW = { lat: dbCenter.lat - dbDLat, lng: dbCenter.lng - dbDLng };
+
+  if (debugRect) map.removeLayer(debugRect);
+  debugRect = L.polygon([llNW, llNE, llSE, llSW], {
+    color: '#ff0000', weight: 3, fill: false, dashArray: '8,4'
+  }).addTo(map);
+
+  const info = 'BBox: S=' + llSE.lat.toFixed(6) + ' W=' + llNW.lng.toFixed(6) +
+               ' N=' + llNW.lat.toFixed(6) + ' E=' + llSE.lng.toFixed(6);
+  console.log(info);
+  setStatus('DEBUG: ' + info + ' — nochmal Enter für PDF', false);
+
+  // Remove debug rect and export after 2s
+  setTimeout(() => {
+    if (debugRect) { map.removeLayer(debugRect); debugRect = null; }
+    exportPdf();
+  }, 2000);
+}
+
+async function exportPdf() {
+  deactivatePdfPreview();
+
+  const { jsPDF } = window.jspdf;
+  if (!jsPDF) { setStatus('jsPDF nicht geladen', false); return; }
+
+  // Exakte Pixelgröße bei 400dpi
+  const { px_w, px_h, mm_w, mm_h } = getPdfPx();
+  const center = map.getCenter();
+  const { m_w, m_h } = getPdfMeters();
+  const cosLat = Math.cos(center.lat * Math.PI / 180);
+
+  // BBox aus Karten-Mittelpunkt + gewähltem Maßstab
+  // map.getCenter() = Mittelpunkt des Rahmens (Rahmen ist immer zentriert)
+  // getPdfMeters() = exakte Ausdehnung laut gewähltem Maßstab + Format
+  const mapCenter = map.getCenter();
+  const dLng = (m_w / 2) / (111320 * cosLat);
+  const dLat = (m_h / 2) / 111320;
+  const N = mapCenter.lat + dLat;
+  const S = mapCenter.lat - dLat;
+  const W = mapCenter.lng - dLng;
+  const E = mapCenter.lng + dLng;
+  const bboxStr = S + ',' + W + ',' + N + ',' + E;
+  console.log('PDF Center:', mapCenter.lat.toFixed(6), mapCenter.lng.toFixed(6));
+  console.log('PDF BBox:', bboxStr, '| Area:', m_w.toFixed(0)+'m x', m_h.toFixed(0)+'m');
+
+  // Aktive Basiskarte
+  let baseKey = 'farbe';
+  document.querySelectorAll('input[name=base]').forEach(r => { if (r.checked) baseKey = r.value; });
+
+  // WMS GetMap URL für Basiskarte — volle Zielauflösung
+  const baseWmsLayer = { farbe:'de_basemapde_web_raster_farbe', grau:'de_basemapde_web_raster_grau', tpp:'web', sat:null, gmaps:null, ghybrid:null, gsat:null }[baseKey];
+  const baseWmsHost  = { farbe:'https://sgx.geodatenzentrum.de/wms_basemapde', grau:'https://sgx.geodatenzentrum.de/wms_basemapde', tpp:'https://sgx.geodatenzentrum.de/wms_topplus_open', sat:null, gmaps:null, ghybrid:null, gsat:null }[baseKey];
+
+  const filename = 'Karte_' + pdfFmt + '_' + (pdfOrient==='hoch'?'H':'Q') + '_1-' + pdfScale;
+
+  function wmsGetMap(host, layer, transparent) {
+    return host + '?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap' +
+      '&LAYERS=' + encodeURIComponent(layer) +
+      '&CRS=EPSG:4326&BBOX=' + bboxStr +
+      '&WIDTH=' + px_w + '&HEIGHT=' + px_h +
+      '&FORMAT=image/png' +
+      '&TRANSPARENT=' + (transparent ? 'true' : 'false') +
+      '&STYLES=';
+  }
+
+  function setProgress(pct, label) {
+    const bar  = document.getElementById('pdfProgressBar');
+    const lbl  = document.getElementById('pdfProgressLabel');
+    const wrap = document.getElementById('pdfProgress');
+    if (!bar) return;
+    if (pct === null) {
+      wrap.style.display = 'none';
+      bar.style.width = '0%';
+      return;
+    }
+    wrap.style.display = 'flex';
+    bar.style.width = Math.min(100, pct) + '%';
+    lbl.textContent = label || Math.round(pct) + '%';
+  }
+
+  function loadImg(url) {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+  }
+
+  // Canvas in exakter Zielauflösung
+  const canvas = document.createElement('canvas');
+  canvas.width  = px_w;
+  canvas.height = px_h;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#e8e0d8';
+  ctx.fillRect(0, 0, px_w, px_h);
+
+  try {
+    // Alle Layer PARALLEL laden für maximale Geschwindigkeit
+    setProgress(5, 'Start…');
+    setStatus('Lade ' + px_w + '×' + px_h + 'px…', true);
+
+    const baseUrl   = (baseWmsHost && baseWmsLayer) ? wmsGetMap(baseWmsHost, baseWmsLayer, false) : null;
+    const activeKeys = Object.keys(wmsActive).filter(k => WMS_DEF[k] && WMS_DEF[k].wms !== false);
+    const layerUrls  = activeKeys.map(k => wmsGetMap(WMS_DEF[k].url, WMS_DEF[k].layers, true));
+    const allUrls    = [baseUrl, ...layerUrls].filter(Boolean);
+    const total      = allUrls.length;
+    let   loaded     = 0;
+
+    const imgs = await Promise.all(allUrls.map((url, i) =>
+      loadImg(url).then(img => {
+        loaded++;
+        setProgress(5 + Math.round(loaded / total * 75), loaded + '/' + total + ' geladen');
+        return img;
+      })
+    ));
+
+    // Bilder in Reihenfolge auf Canvas zeichnen
+    if (baseUrl && imgs[0]) ctx.drawImage(imgs[0], 0, 0, px_w, px_h);
+    imgs.slice(baseUrl ? 1 : 0).forEach(img => { if (img) ctx.drawImage(img, 0, 0, px_w, px_h); });
+
+    // 3. Maßstabsinfo einzeichnen (skaliert zur Auflösung)
+    const fs = Math.round(px_w / 100); // Schriftgröße relativ zur Breite
+    const pad = Math.round(px_w / 60);
+
+    // Info rechts unten
+    ctx.font = 'bold ' + fs + 'px Arial';
+    const infoText = 'Maßstab 1:' + pdfScale.toLocaleString('de-DE') + ' | ' + pdfFmt + ' ' + (pdfOrient==='hoch'?'Hochformat':'Querformat') + ' | 400 dpi';
+    const tw = ctx.measureText(infoText).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.fillRect(px_w - tw - pad*2, px_h - fs*2 - pad, tw + pad*2, fs*1.6 + pad);
+    ctx.fillStyle = '#111';
+    ctx.textAlign = 'right';
+    ctx.fillText(infoText, px_w - pad, px_h - pad);
+
+    // Copyright links unten
+    const copyText = '© basemap.de/BKG · Pegelonline WSV · NLWKN · BGR · GEO//KARTEN';
+    ctx.font = Math.round(fs*0.7) + 'px Arial';
+    const cw = ctx.measureText(copyText).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.fillRect(0, px_h - fs*1.5 - pad, cw + pad*2, fs*1.5);
+    ctx.fillStyle = '#333';
+    ctx.textAlign = 'left';
+    ctx.fillText(copyText, pad, px_h - pad);
+
+    // Nordpfeil — komplett schwarz, Position abhängig von Format
+    const arrowR = Math.round(px_w / 40);
+    const arrowX = px_w - Math.round(px_w / 20);
+    // Querformat: tiefer setzen (px_h kleiner als px_w)
+    const arrowOffsetY = pdfOrient === 'hoch'
+      ? Math.round(px_h / 20)
+      : Math.round(px_h / 8);
+    const arrowY = arrowOffsetY;
+
+    // Hintergrundkreis
+    ctx.beginPath();
+    ctx.arc(arrowX, arrowY, arrowR * 1.1, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.fill();
+
+    // Pfeil komplett schwarz (beide Hälften)
+    ctx.beginPath();
+    ctx.moveTo(arrowX, arrowY - arrowR);
+    ctx.lineTo(arrowX + arrowR / 3, arrowY + arrowR / 2);
+    ctx.lineTo(arrowX, arrowY);
+    ctx.closePath();
+    ctx.fillStyle = '#111';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(arrowX, arrowY - arrowR);
+    ctx.lineTo(arrowX - arrowR / 3, arrowY + arrowR / 2);
+    ctx.lineTo(arrowX, arrowY);
+    ctx.closePath();
+    ctx.fillStyle = '#111';
+    ctx.fill();
+
+    // N-Beschriftung
+    ctx.font = 'bold ' + Math.round(arrowR * 0.85) + 'px Arial';
+    ctx.fillStyle = '#111';
+    ctx.textAlign = 'center';
+    ctx.fillText('N', arrowX, arrowY - arrowR - 4);
+
+    // 4. Canvas → PDF
+    setProgress(85, 'Render…');
+    setStatus('PDF generieren…', true);
+    const imgData = canvas.toDataURL('image/jpeg', 0.95);
+    const orient  = pdfOrient === 'hoch' ? 'portrait' : 'landscape';
+    const doc = new jsPDF({ orientation: orient, unit: 'mm', format: pdfFmt });
+    doc.addImage(imgData, 'JPEG', 0, 0, mm_w, mm_h, '', 'FAST');
+    setProgress(100, 'Fertig ✓');
+    doc.save(filename + '.pdf');
+    setStatus('PDF gespeichert: ' + filename + '.pdf', false);
+    setTimeout(() => setProgress(null), 3000);
+
+  } catch(e) {
+    setProgress(null);
+    setStatus('PDF Fehler: ' + e.message, false);
+    console.error(e);
+  }
+}
+
+function buildPrintPage() { return ''; }
+
+
+
+// ── WGS84 → Gauß-Krüger (DHDN, Bessel-Ellipsoid) ────────────
+// Automatische Streifenwahl: GK2(6°-9°E), GK3(9°-12°E), GK4(12°-15°E)
+// Für NW-Deutschland meist GK3 (Zentralmeridian 9°)
+function wgs84toGK(lat, lng) {
+  // Bessel 1841 Ellipsoid
+  var a  = 6377397.155;
+  var f  = 1 / 299.1528128;
+  var e2 = 2*f - f*f;
+
+  // Streifen bestimmen
+  var strip = Math.round(lng / 3);
+  if (strip < 2) strip = 2;
+  if (strip > 5) strip = 5;
+  var lng0 = strip * 3;
+
+  var phi  = lat * Math.PI / 180;
+  var dlam = (lng - lng0) * Math.PI / 180;
+
+  var N = a / Math.sqrt(1 - e2 * Math.sin(phi)*Math.sin(phi));
+  var t = Math.tan(phi);
+  var nu2 = e2 / (1-e2) * Math.cos(phi)*Math.cos(phi);
+  var l = dlam;
+
+  // Meridianbogenberechnung
+  var e4 = e2*e2, e6 = e2*e2*e2;
+  var A0 = 1 - e2/4 - 3*e4/64 - 5*e6/256;
+  var A2 = 3/8 * (e2 + e4/4 + 15*e6/128);
+  var A4 = 15/256 * (e4 + 3*e6/4);
+  var A6 = 35*e6/3072;
+  var M  = a * (A0*phi - A2*Math.sin(2*phi) + A4*Math.sin(4*phi) - A6*Math.sin(6*phi));
+
+  var x = M + N*Math.sin(phi)*Math.cos(phi)/2 * l*l +
+          N*Math.sin(phi)*Math.cos(phi)*Math.cos(phi)*Math.cos(phi)/24 *
+          (5 - t*t + 9*nu2 + 4*nu2*nu2) * l*l*l*l;
+
+  var y = N*Math.cos(phi) * l +
+          N*Math.cos(phi)*Math.cos(phi)*Math.cos(phi)/6 * (1 - t*t + nu2) * l*l*l +
+          N*Math.cos(phi)*Math.cos(phi)*Math.cos(phi)*Math.cos(phi)*Math.cos(phi)/120 *
+          (5 - 18*t*t + t*t*t*t + 14*nu2 - 58*nu2*t*t) * l*l*l*l*l;
+
+  y = y + strip * 1000000 + 500000;  // Rechtswert mit Streifenkennziffer
+
+  return {
+    R: Math.round(y * 1000) / 1000,
+    H: Math.round(x * 1000) / 1000,
+    strip: strip
+  };
+}
+
+// Aktuelles Koordinatensystem für GeoRef
+var georefCRS = 'UTM32';  // 'UTM32' | 'GK' | 'WGS84'
+
+function setGeoRefCRS(crs) {
+  georefCRS = crs;
+  document.querySelectorAll('.crs-btn').forEach(function(b) {
+    b.classList.toggle('crs-active', b.dataset.crs === crs);
+  });
+  renderGeoRefList();
+}
+
+// ── WGS84 → UTM Zone 33N Umrechnung (EPSG:25833)
+function wgs84toUTM33(lat, lng) {
+  return wgs84toUTMzone(lat, lng, 15); // Zentralmeridian 15°
+}
+// ── WGS84 → UTM generisch ─────────────────────────────────────
+function wgs84toUTMzone(lat, lng, lng0deg) {
+  var a  = 6378137.0;
+  var f  = 1 / 298.257223563;
+  var k0 = 0.9996;
+  var E0 = 500000;
+  var n  = f / (2 - f);
+  var n2 = n*n, n3 = n2*n, n4 = n3*n;
+  var A  = a / (1+n) * (1 + n2/4 + n4/16);
+  var al = [(1/2)*n-(2/3)*n2+(5/16)*n3+(41/180)*n4,
+            (13/48)*n2-(3/5)*n3+(557/1440)*n4,
+            (61/240)*n3-(103/140)*n4,
+            (49561/161280)*n4];
+  var phi  = lat * Math.PI / 180;
+  var lam0 = lng0deg * Math.PI / 180;
+  var lam  = lng * Math.PI / 180;
+  var e2   = 2*f - f*f;
+  var e    = Math.sqrt(e2);
+  var tau  = Math.tan(phi);
+  var sig  = Math.sinh(e * Math.atanh(e*tau/Math.sqrt(1+tau*tau)));
+  var tau2 = tau*Math.sqrt(1+sig*sig) - sig*Math.sqrt(1+tau*tau);
+  var xi2  = Math.atan2(tau2, Math.cos(lam-lam0));
+  var eta2 = Math.atanh(Math.sin(lam-lam0)/Math.sqrt(tau2*tau2+Math.cos(lam-lam0)*Math.cos(lam-lam0)));
+  var xi = xi2, eta = eta2;
+  for (var j=0;j<4;j++) {
+    xi  += al[j]*Math.sin(2*(j+1)*xi2)*Math.cosh(2*(j+1)*eta2);
+    eta += al[j]*Math.cos(2*(j+1)*xi2)*Math.sinh(2*(j+1)*eta2);
+  }
+  return { E: Math.round((E0+k0*A*eta)*100)/100, N: Math.round((k0*A*xi)*100)/100 };
+}
+
+// ── WGS84 → UTM Zone 32N Umrechnung ─────────────────────────
+function wgs84toUTM32(lat, lng) {
+  return wgs84toUTMzone(lat, lng, 9);
+}
+function _wgs84toUTM32_orig(lat, lng) {
+  var a  = 6378137.0;
+  var f  = 1 / 298.257223563;
+  var k0 = 0.9996;
+  var E0 = 500000;
+  var N0 = 0;
+  var lng0 = 9;
+
+  var phi = lat * Math.PI / 180;
+  var lam = lng * Math.PI / 180;
+  var lam0 = lng0 * Math.PI / 180;
+
+  var e2 = 2*f - f*f;
+  var e  = Math.sqrt(e2);
+  var n  = f / (2 - f);
+
+  var n2 = n*n, n3 = n*n*n, n4 = n*n*n*n;
+
+  var A = a / (1+n) * (1 + n2/4 + n4/16);
+
+  var al = [ (1/2)*n - (2/3)*n2 + (5/16)*n3 + (41/180)*n4,
+             (13/48)*n2 - (3/5)*n3 + (557/1440)*n4,
+             (61/240)*n3 - (103/140)*n4,
+             (49561/161280)*n4 ];
+
+  var tau  = Math.tan(phi);
+  var sig  = Math.sinh(e * Math.atanh(e * tau / Math.sqrt(1 + tau*tau)));
+  var tau2 = tau * Math.sqrt(1 + sig*sig) - sig * Math.sqrt(1 + tau*tau);
+
+  var xi2  = Math.atan2(tau2, Math.cos(lam - lam0));
+  var eta2 = Math.atanh(Math.sin(lam - lam0) / Math.sqrt(tau2*tau2 + Math.cos(lam-lam0)*Math.cos(lam-lam0)));
+
+  var xi  = xi2;
+  var eta = eta2;
+  for (var j = 0; j < 4; j++) {
+    xi  += al[j] * Math.sin(2*(j+1)*xi2) * Math.cosh(2*(j+1)*eta2);
+    eta += al[j] * Math.cos(2*(j+1)*xi2) * Math.sinh(2*(j+1)*eta2);
+  }
+
+  var E = E0 + k0 * A * eta;
+  var N = N0 + k0 * A * xi;
+
+  return {
+    E: Math.round(E * 100) / 100,
+    N: Math.round(N * 100) / 100
+  };
+}
+
+// ═══════════════════════════════════════════════
+// GEO REF
+// ═══════════════════════════════════════════════
+let georefActive = false;
+let georefPins   = [];
+let georefId     = 1;
+const georefMarkers = [];
+
+function makeGeoRefIcon(num) {
+  return L.divIcon({
+    html: '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="38" viewBox="0 0 28 38">' +
+      '<path d="M14 0C6.3 0 0 6.3 0 14c0 10.5 14 24 14 24s14-13.5 14-24C28 6.3 21.7 0 14 0z" fill="#3fb950" stroke="#fff" stroke-width="1.5"/>' +
+      '<circle cx="14" cy="14" r="10" fill="#fff"/>' +
+      '<text x="14" y="19" text-anchor="middle" font-family="Courier New,monospace" font-size="11" font-weight="bold" fill="#0d1117">' + num + '</text>' +
+    '</svg>',
+    className: '', iconSize: [28,38], iconAnchor: [14,38], popupAnchor: [0,-40]
+  });
+}
+
+function toggleGeoRef() {
+  georefActive = !georefActive;
+  var btn = document.getElementById('btnGeoRef');
+  var panel = document.getElementById('georefPanel');
+  if (georefActive) {
+    btn.style.background = '#3fb950';
+    btn.style.color = '#0d1117';
+    panel.style.left = '0px';
+    document.body.classList.add('georef-mode');
+    setStatus('GEO REF aktiv — Klick auf Karte setzt Pin', false);
+  } else {
+    btn.style.background = 'transparent';
+    btn.style.color = '#3fb950';
+    panel.style.left = '-320px';
+    document.body.classList.remove('georef-mode');
+    setStatus('', false);
+  }
+}
+
+map.on('click', function(e) {
+  if (!georefActive) return;
+  var lat = e.latlng.lat;
+  var lng = e.latlng.lng;
+  var id  = georefId++;
+  var utm = wgs84toUTM32(lat, lng);
+  georefPins.push({ id: id, lat: lat, lng: lng, E: utm.E, N: utm.N });
+  var marker = L.marker([lat, lng], { icon: makeGeoRefIcon(id) })
+    .bindPopup(
+      '<div style="font-family:monospace;font-size:12px">' +
+      '<b style="color:#3fb950">GEO REF #' + id + '</b><br>' +
+      '<span style="color:#888;font-size:10px">UTM 32N (EPSG:25832)</span><br>' +
+      'R (Ost): <b>' + utm.E.toFixed(2) + '</b><br>' +
+      'H (Nord): <b>' + utm.N.toFixed(2) + '</b><br>' +
+      '<span style="color:#888;font-size:9px">WGS84: ' + lat.toFixed(6) + ', ' + lng.toFixed(6) + '</span><br><br>' +
+      '<button onclick="removeGeoRefPin(' + id + ')" style="font-size:10px;cursor:pointer;border:1px solid #f85149;color:#f85149;background:transparent;padding:2px 6px;border-radius:2px;font-family:monospace;">Loeschen</button>' +
+      '</div>', { maxWidth: 220 })
+    .addTo(map);
+  georefMarkers.push({ id: id, marker: marker, thumb: null });
+  renderGeoRefList();
+  // Screenshot des Kartenausschnitts nach kurzem Delay
+  setTimeout(function() { captureThumb(id, lat, lng); }, 600);
+});
+
+function renderGeoRefList() {
+  var list  = document.getElementById('georefList');
+  var count = document.getElementById('georefCount');
+  if (!list) return;
+  count.textContent = georefPins.length + ' Punkt' + (georefPins.length !== 1 ? 'e' : '');
+  list.innerHTML = georefPins.map(function(p) {
+    var line1, copy_str, sys_label;
+    if (georefCRS === 'GK') {
+      var gk = wgs84toGK(p.lat, p.lng);
+      line1     = 'R ' + gk.R.toFixed(3) + '  H ' + gk.H.toFixed(3);
+      copy_str  = gk.R.toFixed(3) + ',' + gk.H.toFixed(3);
+      sys_label = 'GK' + gk.strip + ' (DHDN)';
+    } else if (georefCRS === 'UTM33') {
+      var u33 = wgs84toUTM33(p.lat, p.lng);
+      line1     = 'R ' + u33.E.toFixed(2) + '  H ' + u33.N.toFixed(2);
+      copy_str  = u33.E.toFixed(2) + ',' + u33.N.toFixed(2);
+      sys_label = 'UTM 33N (EPSG:25833)';
+  } else if (georefCRS === 'WGS84') {
+      line1     = p.lat.toFixed(7) + ', ' + p.lng.toFixed(7);
+      copy_str  = p.lat.toFixed(7) + ',' + p.lng.toFixed(7);
+      sys_label = 'WGS84 Dezimalgrad';
+    } else {
+      line1     = 'R ' + p.E.toFixed(2) + '  H ' + p.N.toFixed(2);
+      copy_str  = p.E.toFixed(2) + ',' + p.N.toFixed(2);
+      sys_label = 'UTM 32N (EPSG:25832)';
+    }
+    var mi2 = georefMarkers.findIndex(function(m) { return m.id === p.id; });
+    var thumb = (mi2 !== -1 && georefMarkers[mi2].thumb) ? georefMarkers[mi2].thumb : null;
+    return '<div style="display:flex;flex-direction:column;padding:6px 10px;border-bottom:1px solid rgba(48,54,61,.5);gap:4px;">' +
+      '<div style="display:flex;align-items:center;gap:6px;">' +
+        '<div style="color:#3fb950;font-size:0.65rem;min-width:24px;flex-shrink:0;">#' + p.id + '</div>' +
+        '<div style="flex:1;">' +
+          '<div style="font-size:0.6rem;color:#8b949e;margin-bottom:1px;">' + sys_label + '</div>' +
+          '<input readonly value="' + line1 + '" onclick="this.select()" ' +
+          'style="width:100%;background:#0d1117;border:1px solid #30363d;color:#e6edf3;font-family:\'Courier New\',monospace;font-size:0.68rem;padding:4px 6px;border-radius:3px;outline:none;cursor:default;"/>' +
+        '</div>' +
+        '<button onclick="copyGeoRef(\'' + copy_str + '\',this)" title="Kopieren" style="background:transparent;border:1px solid #30363d;color:#8b949e;font-family:\'Courier New\',monospace;font-size:0.65rem;padding:3px 7px;cursor:pointer;border-radius:3px;flex-shrink:0;">&#10136;</button>' +
+        '<button onclick="removeGeoRefPin(' + p.id + ')" title="Loeschen" style="background:transparent;border:1px solid #30363d;color:#8b949e;font-family:\'Courier New\',monospace;font-size:0.65rem;padding:3px 7px;cursor:pointer;border-radius:3px;flex-shrink:0;">&#10005;</button>' +
+      '</div>' +
+      '<div style="font-size:0.6rem;color:#556;padding-left:4px;">WGS84: ' + p.lat.toFixed(6) + ', ' + p.lng.toFixed(6) + '</div>' +
+      (thumb ? '<img src="' + thumb + '" style="width:80px;height:80px;border-radius:3px;border:1px solid #30363d;object-fit:cover;margin-left:4px;" title="Kartenausschnitt"/>' : '<div style="width:80px;height:80px;background:#0d1117;border:1px solid #30363d;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:0.55rem;color:#556;margin-left:4px;">Screenshot<br>wird geladen</div>') +
+    '</div>';
+  }).join('');
+}
+
+window.copyGeoRef = function(text, btn) {
+  navigator.clipboard.writeText(text).then(function() {
+    var orig = btn.innerHTML;
+    btn.innerHTML = '&#10003;';
+    btn.style.borderColor = '#3fb950';
+    btn.style.color = '#3fb950';
+    setTimeout(function() {
+      btn.innerHTML = orig;
+      btn.style.borderColor = '#30363d';
+      btn.style.color = '#8b949e';
+    }, 1500);
+  });
+};
+
+window.removeGeoRefPin = function(id) {
+  var idx = georefPins.findIndex(function(p) { return p.id === id; });
+  if (idx === -1) return;
+  georefPins.splice(idx, 1);
+  var mi = georefMarkers.findIndex(function(m) { return m.id === id; });
+  if (mi !== -1) { map.removeLayer(georefMarkers[mi].marker); georefMarkers.splice(mi, 1); }
+  map.closePopup();
+  renderGeoRefList();
+};
+
+function clearGeoRefPins() {
+  georefPins = [];
+  georefMarkers.forEach(function(m) { map.removeLayer(m.marker); });
+  georefMarkers.length = 0;
+  georefId = 1;
+  renderGeoRefList();
+}
+
+function renumberGeoRefPins() {
+  // Nach Löschen: alle Pins neu durchnummerieren und Marker-Icons aktualisieren
+  georefPins.forEach(function(p, i) {
+    var newNum = i + 1;
+    if (p.id === newNum) return;
+    p.id = newNum;
+    var mi = georefMarkers.findIndex(function(m) { return m.id === p.id || m.lat === p.lat; });
+    // Find by position since id might have changed
+    var mi2 = georefMarkers.findIndex(function(m) {
+      return Math.abs(m.marker.getLatLng().lat - p.lat) < 0.0000001;
+    });
+    if (mi2 !== -1) {
+      georefMarkers[mi2].id = newNum;
+      georefMarkers[mi2].marker.setIcon(makeGeoRefIcon(newNum));
+    }
+  });
+  georefId = georefPins.length + 1;
+}
+
+function exportGeoRefCsv() {
+  if (!georefPins.length) return;
+  var rows = ['ID,R_Ost_UTM32,H_Nord_UTM32,GK_R,GK_H,GK_Streifen,Breitengrad_WGS84,Laengengrad_WGS84'];
+  georefPins.forEach(function(p) {
+    var gkv = wgs84toGK(p.lat, p.lng);
+    rows.push(p.id + ',' + p.E.toFixed(2) + ',' + p.N.toFixed(2) + ',' + gkv.R.toFixed(3) + ',' + gkv.H.toFixed(3) + ',' + gkv.strip + ',' + p.lat.toFixed(7) + ',' + p.lng.toFixed(7));
+  });
+  var blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = 'georef-punkte.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+
+// ═══════════════════════════════════════════════
+// GRUNDWASSERMESSSTELLEN — GECACHT (localStorage)
+// ═══════════════════════════════════════════════
+var gwMstLayer   = L.layerGroup();
+var gwMstActive  = false;
+var gwMstLoading = false;
+var GW_MST_KEY     = 'gw_messstellen_cache_v1';
+var GW_MST_DATE    = 'gw_messstellen_date_v1';
+var GW_NETLIFY_KEY = 'gw_messstellen_netlify_url';
+
+var gwIcon = L.divIcon({
+  html: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12">' +
+        '<circle cx="6" cy="6" r="5" fill="#1a9850" stroke="#fff" stroke-width="1.5"/>' +
+        '</svg>',
+  className: '', iconSize:[12,12], iconAnchor:[6,6], popupAnchor:[0,-8]
+});
+
+function toggleGwMst() {
+  var cb = document.getElementById('cb_gw_mst_cached');
+  cb.checked = !cb.checked;
+  gwMstActive = cb.checked;
+  if (gwMstActive) {
+    gwMstLayer.addTo(map);
+    loadGwMstCached();
+  } else {
+    map.removeLayer(gwMstLayer);
+    gwMstLayer.clearLayers();
+    setStatus('', false);
+  }
+}
+
+function loadGwMstCached() {
+  if (gwMstLoading) return;
+
+  // Netlify-URL im Input-Feld vorausfüllen
+  var savedUrl = '';
+  try { savedUrl = localStorage.getItem(GW_NETLIFY_KEY) || ''; } catch(e) {}
+  var inp = document.getElementById('netlifyUrl');
+  if (inp) inp.value = NETLIFY_GW_MST;
+
+  // 1. Lokaler Cache vorhanden → sofort anzeigen
+  var cached = null;
+  try { cached = localStorage.getItem(GW_MST_KEY); } catch(e) {}
+  if (cached) {
+    var date = localStorage.getItem(GW_MST_DATE) || 'unbekannt';
+    renderGwMst(JSON.parse(cached));
+    setStatus('GW-Messstellen aus Cache (' + date + ')', false);
+    return;
+  }
+
+  // 2. Netlify-URL fest eingebaut → von dort laden (kein CORS-Problem)
+  loadFromNetlify(NETLIFY_GW_MST);
+  return;
+  if (savedUrl) {
+    loadFromNetlify(savedUrl);
+    return;
+  }
+
+  // 3. Direkt von NLWKN laden (JSONP)
+  fetchGwMst();
+}
+
+function loadFromNetlify(url) {
+  gwMstLoading = true;
+  setStatus('GW-Messstellen werden von Netlify geladen…', true);
+  fetch(url)
+    .then(function(r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(function(data) {
+      if (!Array.isArray(data) || !data.length) throw new Error('Leere oder ungültige JSON');
+      // In lokalem Cache speichern
+      var date = new Date().toLocaleDateString('de-DE');
+      try {
+        localStorage.setItem(GW_MST_KEY, JSON.stringify(data));
+        localStorage.setItem(GW_MST_DATE, date + ' (Netlify)');
+      } catch(e) {}
+      renderGwMst(data);
+      setStatus('GW-Messstellen von Netlify geladen & gecacht: ' + data.length + ' Stellen', false);
+    })
+    .catch(function(e) {
+      console.warn('Netlify-Load fehlgeschlagen:', e.message, '– versuche NLWKN direkt');
+      setStatus('⚠ Netlify nicht erreichbar (' + e.message + ') – lade von NLWKN…', false);
+      fetchGwMst();
+    })
+    .finally(function() { gwMstLoading = false; });
+}
+
+function saveNetlifyUrl(url) {
+  url = url.trim();
+  try { localStorage.setItem(GW_NETLIFY_KEY, url); } catch(e) {}
+}
+
+function exportGwMstJson() {
+  var cached = null;
+  try { cached = localStorage.getItem(GW_MST_KEY); } catch(e) {}
+  if (!cached) {
+    setStatus('⚠ Kein Cache vorhanden – erst Messstellen laden', false);
+    return;
+  }
+  var blob = new Blob([cached], {type: 'application/json'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'gw_messstellen.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  setStatus('JSON exportiert – auf Netlify hochladen & URL oben eintragen', false);
+}
+
+function fetchGwMst(forceRefresh) {
+  gwMstLoading = true;
+  setStatus('GW-Messstellen werden geladen (einmalig)…', true);
+
+  // JSONP umgeht CORS vollständig – ArcGIS REST unterstützt &callback= nativ
+  var baseUrl = 'https://www.umweltkarten-niedersachsen.de/arcgis/rest/services/Grundwasser_wms/MapServer/0/query';
+  var pageSize = 1000;
+  var allFeatures = [];
+  var cbIndex = 0;
+
+  function jsonpPage(offset) {
+    return new Promise(function(resolve, reject) {
+      var cbName = '_gwMstCb' + (cbIndex++);
+      var script = document.createElement('script');
+      var timer = setTimeout(function() {
+        cleanup();
+        reject(new Error('Server antwortet nicht (Timeout)'));
+      }, 12000);
+
+      function cleanup() {
+        clearTimeout(timer);
+        if (script.parentNode) script.parentNode.removeChild(script);
+        delete window[cbName];
+      }
+
+      window[cbName] = function(data) {
+        cleanup();
+        if (data.error) { reject(new Error('ArcGIS: ' + data.error.message)); return; }
+        var features = data.features || [];
+        features.forEach(function(f) {
+          if (!f.geometry) return;
+          var p = f.attributes || {};
+          var lat = f.geometry.y, lng = f.geometry.x;
+          if (!lat || !lng) return;
+          allFeatures.push([
+            Math.round(lat * 100000) / 100000,
+            Math.round(lng * 100000) / 100000,
+            p.MST_NAME || p.NAME || p.BEZEICHNUNG || (p.OBJECTID ? String(p.OBJECTID) : '')
+          ]);
+        });
+        setStatus('GW-Messstellen: ' + allFeatures.length + ' geladen…', true);
+        resolve(data.exceededTransferLimit ? 'more' : 'done');
+      };
+
+      script.onerror = function() { cleanup(); reject(new Error('Script-Ladefehler (Netzwerk/URL)')); };
+      script.src = baseUrl +
+        '?where=1%3D1' +
+        '&outFields=MST_NAME,NAME,BEZEICHNUNG,OBJECTID' +
+        '&f=json' +
+        '&callback=' + cbName +
+        '&resultRecordCount=' + pageSize +
+        '&resultOffset=' + offset +
+        '&geometryType=esriGeometryPoint' +
+        '&outSR=4326' +
+        '&returnGeometry=true';
+      document.head.appendChild(script);
+    });
+  }
+
+  function loadAll(offset) {
+    return jsonpPage(offset).then(function(status) {
+      if (status === 'more') return loadAll(offset + pageSize);
+    });
+  }
+
+  loadAll(0)
+    .then(function() {
+      if (!allFeatures.length) throw new Error('Keine Features im Ergebnis');
+      var date = new Date().toLocaleDateString('de-DE');
+      try {
+        localStorage.setItem(GW_MST_KEY, JSON.stringify(allFeatures));
+        localStorage.setItem(GW_MST_DATE, date);
+      } catch(e) { console.warn('localStorage voll:', e.message); }
+      renderGwMst(allFeatures);
+      var label = forceRefresh ? 'aktualisiert' : 'gespeichert';
+      setStatus('GW-Messstellen ' + label + ': ' + allFeatures.length + ' Stellen (' + date + ')', false);
+    })
+    .catch(function(e) {
+      console.warn('GW-Messstellen JSONP Fehler:', e.message);
+      // Bei forceRefresh: alter Cache ist noch vorhanden – wieder anzeigen
+      var oldCache = null;
+      try { oldCache = localStorage.getItem(GW_MST_KEY); } catch(ex) {}
+      if (oldCache) {
+        var oldDate = localStorage.getItem(GW_MST_DATE) || 'unbekannt';
+        renderGwMst(JSON.parse(oldCache));
+        setStatus('⚠ Server nicht erreichbar (' + e.message + ') – zeige Cache vom ' + oldDate, false);
+        return;
+      }
+      // Kein Cache vorhanden → WMS-Fallback
+      setStatus('⚠ Laden fehlgeschlagen (' + e.message + ') – Fallback: WMS', false);
+      if (!wmsActive['gw_messstellen']) {
+        var def = WMS_DEF['gw_messstellen'];
+        wmsActive['gw_messstellen'] = L.tileLayer.wms(def.url, {
+          layers: def.layers, format: 'image/png',
+          transparent: true, version: '1.3.0', opacity: wmsOpacity
+        }).addTo(map);
+        wmsActive['gw_messstellen'].on('tileerror', function() {
+          setStatus('⚠ WMS-Messstellen: Tiles nicht ladbar', false);
+        });
+        setStatus('GW-Messstellen via WMS (kein Cache möglich)', false);
+      }
+    })
+    .finally(function() { gwMstLoading = false; });
+}
+
+function renderGwMst(features) {
+  gwMstLayer.clearLayers();
+  var count = 0;
+  features.forEach(function(f) {
+    var lat = f[0], lng = f[1], name = f[2];
+    if (!lat || !lng) return;
+    L.marker([lat, lng], {icon: gwIcon})
+      .bindPopup(
+        '<div style="font-family:monospace;font-size:12px">' +
+        '<b style="color:#1a9850">● GW-Messstelle</b><br>' +
+        (name ? '<span style="color:#666">' + name + '</span><br>' : '') +
+        '<span style="color:#aaa;font-size:10px">' + lat.toFixed(5) + ', ' + lng.toFixed(5) + '</span>' +
+        '</div>', {maxWidth:200})
+      .addTo(gwMstLayer);
+    count++;
+  });
+  setStatus('GW-Messstellen: ' + count + ' Punkte', false);
+}
+
+function refreshGwMst() {
+  // Cache erst nach erfolgreichem Laden überschreiben – nicht vorher löschen
+  // (so bleibt der alte Cache bei Serverausfall erhalten)
+  gwMstLayer.clearLayers();
+  fetchGwMst(true);
+}
+
+
+// ── GW-STÄNDE LIVE (grundwasserstandonline.nlwkn.niedersachsen.de) ──────────
+
+var gwLiveLayer  = L.layerGroup();
+var gwLiveActive = false;
+var gwLiveLoading = false;
+
+var GW_LIVE_CACHE_KEY  = 'gw_live_cache_v1';
+var GW_LIVE_CACHE_DATE = 'gw_live_date_v1';
+var GW_LIVE_API = 'https://bis.azureapi.net/GrundwasserstandonlinePublic/REST';
+var GW_LIVE_KEY = '9dc05f4e3b4a43a9988d747825b39f43';
+
+// Klassifikation → Farbe (entspricht NLWKN-Website)
+var GW_LIVE_COLORS = {
+  'Höchstwert überschritten': '#9b30c8',
+  'sehr hoch':                '#1565c0',
+  'hoch':                     '#42a5f5',
+  'normal':                   '#2e7d32',
+  'niedrig':                  '#f57c00',
+  'sehr niedrig':             '#e53935',
+  'Niedrigstwert unterschritten': '#b71c1c',
+  '-':                        '#607d8b'
+};
+
+function gwLiveColor(klasse) {
+  return GW_LIVE_COLORS[klasse] || '#555555';
+}
+
+function gwLiveIcon(klasse) {
+  var col = gwLiveColor(klasse);
+  // Tropfen-Form: auffälliger als Kreis, 22×30px
+  return L.divIcon({
+    html: '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="30" viewBox="0 0 22 30">' +
+          '<path d="M11 1 C11 1 2 13 2 19 a9 9 0 0 0 18 0 C20 13 11 1 11 1 Z" ' +
+          'fill="' + col + '" stroke="#fff" stroke-width="1.5"/>' +
+          '<circle cx="11" cy="19" r="4" fill="rgba(255,255,255,0.35)"/>' +
+          '</svg>',
+    className: '', iconSize:[22,30], iconAnchor:[11,30], popupAnchor:[0,-32]
+  });
+}
+
+function toggleGwLive() {
+  var cb = document.getElementById('cb_gw_live');
+  cb.checked = !cb.checked;
+  gwLiveActive = cb.checked;
+  if (gwLiveActive) {
+    gwLiveLayer.addTo(map);
+    loadGwLive();
+  } else {
+    map.removeLayer(gwLiveLayer);
+    gwLiveLayer.clearLayers();
+    setStatus('', false);
+  }
+}
+
+function loadGwLive() {
+  if (gwLiveLoading) return;
+
+  // Cache: heute schon geladen?
+  var today = new Date().toLocaleDateString('de-DE');
+  var cachedDate = '';
+  try { cachedDate = localStorage.getItem(GW_LIVE_CACHE_DATE) || ''; } catch(e) {}
+
+  if (cachedDate === today) {
+    var cached = null;
+    try { cached = localStorage.getItem(GW_LIVE_CACHE_KEY); } catch(e) {}
+    if (cached) {
+      renderGwLive(JSON.parse(cached));
+      setStatus('GW-Stände Live aus Cache (' + today + ')', false);
+      return;
+    }
+  }
+
+  fetchGwLive();
+}
+
+// Ganglinie für eine Station laden und als Chart im Popup anzeigen
+function loadGanglinie(staId, popupEl, tage) {
+  tage = tage || -365;
+  var url = GW_LIVE_API + '/station/' + staId + '/datenspuren/parameter/536/tage/' + tage + '?key=' + GW_LIVE_KEY;
+  var chartDiv = popupEl.querySelector('.gw-chart');
+  if (!chartDiv) return;
+  chartDiv.innerHTML = '<span style="color:#555;font-size:10px">Lade Ganglinie…</span>';
+
+  fetch(url)
+    .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(data) {
+      // Tageswerte finden
+      var tagespur = null;
+      if (Array.isArray(data)) {
+        data.forEach(function(s) { if (s.WebDisplayName === 'Tag.Prod') tagespur = s; });
+      }
+      if (!tagespur || !tagespur.Messwerte || !tagespur.Messwerte.length) {
+        chartDiv.innerHTML = '<span style="color:#555;font-size:10px">Keine Tageswerte verfügbar</span>';
+        return;
+      }
+      renderGanglinienChart(chartDiv, tagespur.Messwerte, tage);
+    })
+    .catch(function(e) {
+      chartDiv.innerHTML = '<span style="color:#d6604d;font-size:10px">⚠ ' + e.message + '</span>';
+    });
+}
+
+function renderGanglinienChart(el, messwerte, tage) {
+  // Daten sortieren und filtern
+  var punkte = messwerte
+    .filter(function(m) { return m.Datum && m.Wert != null; })
+    .map(function(m) { return { t: m.Datum, v: parseFloat(m.Wert) }; })
+    .sort(function(a, b) { return a.t - b.t; });
+
+  if (!punkte.length) { el.innerHTML = '<span style="color:#555;font-size:10px">Keine Daten</span>'; return; }
+
+  var W = 280, H = 90, PL = 42, PR = 6, PT = 6, PB = 18;
+  var cW = W - PL - PR, cH = H - PT - PB;
+
+  var minV = Infinity, maxV = -Infinity, minT = punkte[0].t, maxT = punkte[punkte.length-1].t;
+  punkte.forEach(function(p) { if (p.v < minV) minV = p.v; if (p.v > maxV) maxV = p.v; });
+  var rangeV = maxV - minV || 1, rangeT = maxT - minT || 1;
+
+  function xp(t) { return PL + (t - minT) / rangeT * cW; }
+  function yp(v) { return PT + cH - (v - minV) / rangeV * cH; }
+
+  // Linienpfad
+  var d = punkte.map(function(p, i) {
+    return (i === 0 ? 'M' : 'L') + xp(p.t).toFixed(1) + ',' + yp(p.v).toFixed(1);
+  }).join(' ');
+
+  // Y-Achse: 3 Ticks
+  var yTicks = [minV, minV + rangeV/2, maxV].map(function(v) {
+    return '<line x1="' + PL + '" x2="' + (PL+cW) + '" y1="' + yp(v).toFixed(1) + '" y2="' + yp(v).toFixed(1) + '" stroke="#222" stroke-width="0.5"/>' +
+           '<text x="' + (PL-3) + '" y="' + (yp(v)+3).toFixed(1) + '" text-anchor="end" font-size="7" fill="#666">' + v.toFixed(2) + '</text>';
+  }).join('');
+
+  // X-Achse: Start + Ende Datum
+  function fmtDate(ts) {
+    var d = new Date(ts); return d.getDate() + '.' + (d.getMonth()+1) + '.' + (d.getFullYear()%100);
+  }
+  var xLabels =
+    '<text x="' + PL + '" y="' + (H-2) + '" font-size="7" fill="#666">' + fmtDate(minT) + '</text>' +
+    '<text x="' + (PL+cW) + '" y="' + (H-2) + '" text-anchor="end" font-size="7" fill="#666">' + fmtDate(maxT) + '</text>';
+
+  // Zeitraum-Buttons
+  var zeitLabel = tage === -365 ? '1 Jahr' : tage === -730 ? '2 Jahre' : '3 Jahre';
+  var staId = el.dataset.staid;
+  var btns = [-365, -730, -1095].map(function(t) {
+    var lbl = t === -365 ? '1J' : t === -730 ? '2J' : '3J';
+    var active = t === tage ? 'color:#00b4d8;' : 'color:#555;';
+    return '<span onclick="loadGanglinie(\''+staId+'\',this.closest(\'.leaflet-popup-content\'),'+t+')" ' +
+           'style="cursor:pointer;' + active + 'font-size:9px;padding:0 3px">' + lbl + '</span>';
+  }).join('');
+
+  el.innerHTML =
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">' +
+    '<span style="font-size:9px;color:#666">m NHN · ' + zeitLabel + '</span>' +
+    '<span>' + btns + '</span></div>' +
+    '<svg width="' + W + '" height="' + H + '" style="display:block">' +
+    '<rect x="' + PL + '" y="' + PT + '" width="' + cW + '" height="' + cH + '" fill="#0d1117" stroke="#222"/>' +
+    yTicks + xLabels +
+    '<path d="' + d + '" fill="none" stroke="#00b4d8" stroke-width="1.2"/>' +
+    '</svg>';
+}
+
+// ── GW-LIVE API-Laden (Azure REST, offizieller Key) ─────────────────────────
+function fetchGwLiveApi() {
+  var url = GW_LIVE_API + '/stammdaten/stationen/allegrundwasserstationen?key=' + GW_LIVE_KEY;
+  return fetch(url)
+    .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(data) {
+      if (!Array.isArray(data) || !data.length) throw new Error('Leere API-Antwort');
+      // Koordinaten laut Doku vertauscht: Latitude ist Longitude und umgekehrt
+      var stations = data.map(function(s) {
+        return {
+          staId:     s.STA_ID,
+          name:      s.STA_NAME || s.WEBDISPLAYNAME || '',
+          landkreis: s.LANDKREIS || '',
+          datum:     s.DATUM_AKTUELL || '',
+          standNHN:  s.GRUNDWASSERSTAND_M_NHN != null ? String(s.GRUNDWASSERSTAND_M_NHN) : '-',
+          standGOK:  s.FLURABSTAND_NNM != null ? String(s.FLURABSTAND_NNM) : '-',
+          klasse:    s.KLASSIFIKATION || '-',
+          lat:       s.LONGITUDE,   // vertauscht laut Doku
+          lng:       s.LATITUDE
+        };
+      }).filter(function(s) { return s.lat && s.lng; });
+      return stations;
+    });
+}
+
+// Statische Basisdaten (Stand 25.04.2026) – eingebettet, kein CORS-Problem
+var GW_LIVE_STATIC = [{"name":"Bakede II","landkreis":"Hameln-Pyrmont","datum":"25.04.2026","standNHN":"195.92","standGOK":"15.44","klasse":"normal","lat":52.2091128541415,"lng":9.37032115839917},{"name":"Barge I","landkreis":"Leer","datum":"25.04.2026","standNHN":"-0.60","standGOK":"1.3","klasse":"niedrig","lat":53.1979437938629,"lng":7.65508084122018},{"name":"Barlissen (482/34)","landkreis":"Göttingen","datum":"25.04.2026","standNHN":"248.02","standGOK":"31.2","klasse":"niedrig","lat":51.4393091943834,"lng":9.79685747346591},{"name":"Beutz UE 11 FI","landkreis":"Stade","datum":"25.04.2026","standNHN":"12.79","standGOK":"5.51","klasse":"niedrig","lat":53.5563549235761,"lng":9.23085845755272},{"name":"Bexten","landkreis":"Emsland","datum":"25.04.2026","standNHN":"32.05","standGOK":"4.63","klasse":"normal","lat":52.3424659546403,"lng":7.3736076316891},{"name":"Binnenau","landkreis":"Wesermarsch","datum":"25.04.2026","standNHN":"-0.25","standGOK":"1.05","klasse":"normal","lat":53.4312245500889,"lng":8.39637090770555},{"name":"Borsumer Berge I","landkreis":"Emsland","datum":"25.04.2026","standNHN":"0.65","standGOK":"2.88","klasse":"Niedrigstwert unterschritten","lat":53.0342796900645,"lng":7.27933596950404},{"name":"Bramel I","landkreis":"Cuxhaven","datum":"25.04.2026","standNHN":"0.53","standGOK":"3.06","klasse":"normal","lat":53.5503204818087,"lng":8.68650041840787},{"name":"Brelingen","landkreis":"Region Hannover","datum":"25.04.2026","standNHN":"49.13","standGOK":"8.17","klasse":"normal","lat":52.5364846892044,"lng":9.68612036412051},{"name":"Bruchheide","landkreis":"Osnabrück","datum":"25.04.2026","standNHN":"43.61","standGOK":"1.64","klasse":"sehr niedrig","lat":52.3838949759581,"lng":8.31288136884259},{"name":"Burg UE 25 FI","landkreis":"Stade","datum":"25.04.2026","standNHN":"-0.78","standGOK":"0.78","klasse":"niedrig","lat":53.6408681504294,"lng":9.33652441087303},{"name":"Campemoor","landkreis":"Vechta","datum":"25.04.2026","standNHN":"42.87","standGOK":"2.82","klasse":"sehr niedrig","lat":52.4553455631779,"lng":8.15574833383434},{"name":"Cleverns Barderstede II","landkreis":"Friesland","datum":"25.04.2026","standNHN":"0.59","standGOK":"1.17","klasse":"niedrig","lat":53.5541978282884,"lng":7.86749935184409},{"name":"Delmenhorst-Langenwisch","landkreis":"Stadt Delmenhorst (kreisfrei)","datum":"25.04.2026","standNHN":"4.43","standGOK":"1.93","klasse":"normal","lat":53.0460943705049,"lng":8.67969539556709},{"name":"Dorfhagen UWO 131","landkreis":"Cuxhaven","datum":"25.04.2026","standNHN":"-","standGOK":"-","klasse":"-","lat":53.3484270588066,"lng":8.68469200290436},{"name":"Dörnten 8a","landkreis":"Goslar","datum":"25.04.2026","standNHN":"188.00","standGOK":"17.01","klasse":"normal","lat":51.9832400794322,"lng":10.4084769415902},{"name":"Ehmen I","landkreis":"Stadt Wolfsburg (kreisfrei)","datum":"25.04.2026","standNHN":"74.27","standGOK":"2.04","klasse":"sehr niedrig","lat":52.3872835478697,"lng":10.6850760433824},{"name":"Ehra-Lessien I","landkreis":"Gifhorn","datum":"25.04.2026","standNHN":"61.40","standGOK":"2.02","klasse":"sehr niedrig","lat":52.5529529635658,"lng":10.8075188863963},{"name":"Eimke O G1","landkreis":"Uelzen","datum":"25.04.2026","standNHN":"58.84","standGOK":"3.57","klasse":"sehr niedrig","lat":52.9643772747557,"lng":10.3372933344141},{"name":"Eischott","landkreis":"Gifhorn","datum":"25.04.2026","standNHN":"69.17","standGOK":"2.86","klasse":"sehr niedrig","lat":52.4897194694425,"lng":10.8449927053439},{"name":"Eistrup","landkreis":"Osnabrück","datum":"25.04.2026","standNHN":"73.65","standGOK":"6.1","klasse":"sehr niedrig","lat":52.2425605647564,"lng":8.15709251545503},{"name":"Elbergen (MEP)","landkreis":"Emsland","datum":"25.04.2026","standNHN":"25.13","standGOK":"2.25","klasse":"niedrig","lat":52.4531123399955,"lng":7.28917972961781},{"name":"Esche","landkreis":"Grafschaft Bentheim","datum":"25.04.2026","standNHN":"15.74","standGOK":"1.32","klasse":"sehr niedrig","lat":52.5398304341342,"lng":6.98394864283323},{"name":"Farven-Stueh UE 144 FI","landkreis":"Rotenburg (Wümme)","datum":"25.04.2026","standNHN":"20.03","standGOK":"7.02","klasse":"sehr niedrig","lat":53.4211644606065,"lng":9.31010034873872},{"name":"Feldhaus","landkreis":"Vechta","datum":"25.04.2026","standNHN":"36.73","standGOK":"3.42","klasse":"sehr niedrig","lat":52.7692000201703,"lng":8.41419263706164},{"name":"Fickmuehlen 143/2RS FI","landkreis":"Cuxhaven","datum":"25.04.2026","standNHN":"6.92","standGOK":"2.3","klasse":"normal","lat":53.6459483077821,"lng":8.79492558937475},{"name":"Föckinghausen","landkreis":"Osnabrück","datum":"25.04.2026","standNHN":"79.84","standGOK":"1.07","klasse":"niedrig","lat":52.2357335027801,"lng":8.29432342492375},{"name":"Friesoythe","landkreis":"Cloppenburg","datum":"25.04.2026","standNHN":"6.21","standGOK":"1.86","klasse":"normal","lat":53.015695667002,"lng":7.83836426153762},{"name":"Fuhrberg: GWM20143 (Fuhrberger Feld)","landkreis":"Region Hannover","datum":"25.04.2026","standNHN":"48.46","standGOK":"4.92","klasse":"sehr niedrig","lat":52.5123993376687,"lng":9.88728215817857},{"name":"Fuhrberg-Süd N2022","landkreis":"Region Hannover","datum":"25.04.2026","standNHN":"40.64","standGOK":"1.58","klasse":"sehr niedrig","lat":52.5489897518668,"lng":9.84841719364513},{"name":"Ganderkesee-Habbrügge","landkreis":"Oldenburg","datum":"25.04.2026","standNHN":"19.80","standGOK":"10.62","klasse":"niedrig","lat":53.0595150767788,"lng":8.49896937912599},{"name":"Garrel-Süd","landkreis":"Cloppenburg","datum":"25.04.2026","standNHN":"22.36","standGOK":"1.83","klasse":"sehr niedrig","lat":52.9313536162797,"lng":8.03050233121248},{"name":"Garze F1","landkreis":"Lüneburg","datum":"25.04.2026","standNHN":"6.68","standGOK":"1.27","klasse":"sehr niedrig","lat":53.3063363140755,"lng":10.6888850499612},{"name":"GD 13 N Wintermoor","landkreis":"Heidekreis","datum":"25.04.2026","standNHN":"56.44","standGOK":"3.94","klasse":"Niedrigstwert unterschritten","lat":53.1929252354312,"lng":9.83051472680628},{"name":"GD 21 N 15 Lindhorst N","landkreis":"Celle","datum":"25.04.2026","standNHN":"50.57","standGOK":"3.3","klasse":"sehr niedrig","lat":52.7792018655832,"lng":10.0526471647139},{"name":"GD 23 N 15 Nordkampen","landkreis":"Heidekreis","datum":"25.04.2026","standNHN":"21.07","standGOK":"26.85","klasse":"niedrig","lat":52.8612112720207,"lng":9.41430241577363},{"name":"GD 32 N 12 Lünzen","landkreis":"Heidekreis","datum":"25.04.2026","standNHN":"50.41","standGOK":"17.13","klasse":"sehr niedrig","lat":53.1209447173861,"lng":9.69673747028888},{"name":"GD 35 N Trauen","landkreis":"Heidekreis","datum":"25.04.2026","standNHN":"65.05","standGOK":"8.26","klasse":"sehr niedrig","lat":52.9235278041875,"lng":10.1527201638522},{"name":"GD 36 N 17 Höfer","landkreis":"Celle","datum":"25.04.2026","standNHN":"65.57","standGOK":"4.08","klasse":"sehr niedrig","lat":52.6779365137644,"lng":10.2713834795944},{"name":"GD 37 N Eickeloh","landkreis":"Heidekreis","datum":"25.04.2026","standNHN":"22.75","standGOK":"2.85","klasse":"Niedrigstwert unterschritten","lat":52.7318449329486,"lng":9.62405545511172},{"name":"GD 38 N 13 Tetendorf","landkreis":"Heidekreis","datum":"25.04.2026","standNHN":"60.07","standGOK":"8.62","klasse":"Niedrigstwert unterschritten","lat":52.9638071436928,"lng":9.83590441466264},{"name":"Gildehaus Süd","landkreis":"Grafschaft Bentheim","datum":"25.04.2026","standNHN":"35.50","standGOK":"1.85","klasse":"Niedrigstwert unterschritten","lat":52.2569384825267,"lng":7.07931174273924},{"name":"Gödestorf I","landkreis":"Diepholz","datum":"25.04.2026","standNHN":"8.27","standGOK":"1.82","klasse":"sehr niedrig","lat":52.9115411043835,"lng":8.91124562255985},{"name":"Greetsiel I","landkreis":"Aurich","datum":"25.04.2026","standNHN":"0.08","standGOK":"0.35","klasse":"hoch","lat":53.4953924712819,"lng":7.10360489193205},{"name":"Groß Ellershausen 2","landkreis":"Göttingen","datum":"25.04.2026","standNHN":"183.55","standGOK":"38.95","klasse":"sehr niedrig","lat":51.5153534532701,"lng":9.86373268033201},{"name":"Groß Mahner","landkreis":"Stadt Salzgitter (kreisfrei)","datum":"25.04.2026","standNHN":"106.32","standGOK":"1.57","klasse":"Niedrigstwert unterschritten","lat":52.0571048086212,"lng":10.4262853115769},{"name":"GUN 040/1 Sandlingen","landkreis":"Celle","datum":"25.04.2026","standNHN":"41.50","standGOK":"2.52","klasse":"sehr niedrig","lat":52.5649821954219,"lng":10.2034149790051},{"name":"Haar I","landkreis":"Emsland","datum":"25.04.2026","standNHN":"13.64","standGOK":"3.2","klasse":"sehr niedrig","lat":52.7908301205353,"lng":7.1455722258322},{"name":"Haidhäuser II","landkreis":"Oldenburg","datum":"25.04.2026","standNHN":"32.85","standGOK":"2.05","klasse":"sehr niedrig","lat":52.9738256825338,"lng":8.4760816469906},{"name":"Hekeln I (neu)","landkreis":"Wesermarsch","datum":"25.04.2026","standNHN":"0.04","standGOK":"1.05","klasse":"hoch","lat":53.1566221974127,"lng":8.52475050493665},{"name":"Helte I","landkreis":"Emsland","datum":"25.04.2026","standNHN":"12.44","standGOK":"1.91","klasse":"sehr niedrig","lat":52.6795993958555,"lng":7.34933161856104},{"name":"Hilter","landkreis":"Osnabrück","datum":"25.04.2026","standNHN":"101.58","standGOK":"3.41","klasse":"sehr niedrig","lat":52.1353330355248,"lng":8.1183224248647},{"name":"Hinnenkamp-Ahe","landkreis":"Vechta","datum":"25.04.2026","standNHN":"42.28","standGOK":"1.41","klasse":"Niedrigstwert unterschritten","lat":52.4751528701536,"lng":8.12814055793736},{"name":"Hollen UE 59 FI","landkreis":"Cuxhaven","datum":"25.04.2026","standNHN":"-0.61","standGOK":"1.6","klasse":"normal","lat":53.5922910446664,"lng":9.1251265701611},{"name":"Holte-Spangen UE 110 FI","landkreis":"Cuxhaven","datum":"25.04.2026","standNHN":"5.04","standGOK":"5.66","klasse":"normal","lat":53.8435046111707,"lng":8.62382130379962},{"name":"Hülsen","landkreis":"Emsland","datum":"25.04.2026","standNHN":"19.37","standGOK":"3.61","klasse":"sehr niedrig","lat":52.7114651905413,"lng":7.4762354926332},{"name":"Icker 5-L 262","landkreis":"Osnabrück","datum":"25.04.2026","standNHN":"82.43","standGOK":"12.77","klasse":"Niedrigstwert unterschritten","lat":52.3308568732442,"lng":8.10334539800081},{"name":"Ihlienworth UE 115","landkreis":"Cuxhaven","datum":"25.04.2026","standNHN":"-0.56","standGOK":"1.06","klasse":"normal","lat":53.7500850702822,"lng":8.93218470291559},{"name":"Immensen I","landkreis":"Region Hannover","datum":"25.04.2026","standNHN":"59.45","standGOK":"5.74","klasse":"sehr niedrig","lat":52.3872265420062,"lng":10.0534974753962},{"name":"Jameln","landkreis":"Lüchow-Dannenberg","datum":"25.04.2026","standNHN":"23.16","standGOK":"4.64","klasse":"sehr niedrig","lat":53.0440609028524,"lng":11.0698976982496},{"name":"Kästorf-West","landkreis":"Gifhorn","datum":"25.04.2026","standNHN":"62.48","standGOK":"4.52","klasse":"sehr niedrig","lat":52.5175280511852,"lng":10.5200501527259},{"name":"Kirchdorfer Heide","landkreis":"Diepholz","datum":"25.04.2026","standNHN":"37.20","standGOK":"2.47","klasse":"sehr niedrig","lat":52.5875003358117,"lng":8.87270100690388},{"name":"Klein Bornhorst V","landkreis":"Stadt Oldenburg (Oldb) (kreisfrei)","datum":"25.04.2026","standNHN":"-0.10","standGOK":"2.29","klasse":"normal","lat":53.1660698066809,"lng":8.27669630694577},{"name":"Kleinenheerse","landkreis":"Nienburg (Weser)","datum":"25.04.2026","standNHN":"36.13","standGOK":"2.64","klasse":"sehr niedrig","lat":52.442871645599,"lng":8.96056307966939},{"name":"Koehlen I (Koehlen 144/3RS FI)","landkreis":"Cuxhaven","datum":"25.04.2026","standNHN":"10.92","standGOK":"1.4","klasse":"sehr niedrig","lat":53.537640005478,"lng":8.87819275129929},{"name":"Kollbecksmoor UWO 86","landkreis":"Rotenburg (Wümme)","datum":"25.04.2026","standNHN":"3.13","standGOK":"1.36","klasse":"niedrig","lat":53.3333421514652,"lng":9.00289652774354},{"name":"Kuhstedt UWO 98","landkreis":"Rotenburg (Wümme)","datum":"25.04.2026","standNHN":"12.47","standGOK":"16.35","klasse":"sehr niedrig","lat":53.3758156163757,"lng":8.91889138866644},{"name":"Laar I","landkreis":"Grafschaft Bentheim","datum":"25.04.2026","standNHN":"8.16","standGOK":"1.3","klasse":"Niedrigstwert unterschritten","lat":52.6215935812563,"lng":6.72261416400441},{"name":"Lamme_Mbr.16","landkreis":"Stadt Braunschweig (kreisfrei)","datum":"25.04.2026","standNHN":"73.55","standGOK":"0.73","klasse":"sehr niedrig","lat":52.2739247319821,"lng":10.4463501294805},{"name":"Langebrügge","landkreis":"Ammerland","datum":"25.04.2026","standNHN":"7.34","standGOK":"0.99","klasse":"niedrig","lat":53.2295338412638,"lng":8.00012664710201},{"name":"Lastrup","landkreis":"Cloppenburg","datum":"25.04.2026","standNHN":"27.75","standGOK":"6.88","klasse":"sehr niedrig","lat":52.7967182724015,"lng":7.83893225918509},{"name":"LGD 004 N Doehlbergen","landkreis":"Verden","datum":"25.04.2026","standNHN":"10.88","standGOK":"2.24","klasse":"sehr niedrig","lat":52.9019264645396,"lng":9.20179246687647},{"name":"LGD 008 N Kirchwalsede","landkreis":"Rotenburg (Wümme)","datum":"25.04.2026","standNHN":"53.27","standGOK":"2.83","klasse":"niedrig","lat":53.0216496522191,"lng":9.40081013826097},{"name":"LHH:: 020224 Krumme Str. / Sporthalle","landkreis":"Region Hannover","datum":"25.04.2026","standNHN":"59.64","standGOK":"3.53","klasse":"sehr niedrig","lat":52.3627163871851,"lng":9.85751510565409},{"name":"Lohof","landkreis":"Nienburg (Weser)","datum":"25.04.2026","standNHN":"38.42","standGOK":"2.14","klasse":"Niedrigstwert unterschritten","lat":52.4907908079939,"lng":8.86486903121537},{"name":"Lünne","landkreis":"Emsland","datum":"25.04.2026","standNHN":"29.72","standGOK":"9.06","klasse":"sehr niedrig","lat":52.4259588505249,"lng":7.43798049785636},{"name":"Lüsche","landkreis":"Vechta","datum":"25.04.2026","standNHN":"29.75","standGOK":"5.5","klasse":"sehr niedrig","lat":52.7419335927351,"lng":8.09006945819398},{"name":"Mahrenholz I","landkreis":"Gifhorn","datum":"25.04.2026","standNHN":"79.34","standGOK":"3.54","klasse":"sehr niedrig","lat":52.673458844365,"lng":10.4574405886302},{"name":"Märschendorf I","landkreis":"Vechta","datum":"25.04.2026","standNHN":"26.80","standGOK":"1.83","klasse":"sehr niedrig","lat":52.6881083194318,"lng":8.15910343231861},{"name":"Minstedt 176/3RS","landkreis":"Rotenburg (Wümme)","datum":"25.04.2026","standNHN":"4.63","standGOK":"8.22","klasse":"sehr niedrig","lat":53.4320485596968,"lng":9.12751169968481},{"name":"Neuarenberg II","landkreis":"Cloppenburg","datum":"25.04.2026","standNHN":"15.05","standGOK":"1.61","klasse":"niedrig","lat":52.9603417923224,"lng":7.7636822382132},{"name":"Neubörger","landkreis":"Emsland","datum":"25.04.2026","standNHN":"9.65","standGOK":"2.02","klasse":"normal","lat":52.9566810467035,"lng":7.44738480348241},{"name":"Neubruchhausen I","landkreis":"Diepholz","datum":"25.04.2026","standNHN":"46.38","standGOK":"3.67","klasse":"normal","lat":52.8413255584439,"lng":8.80381086141226},{"name":"Neubrück I","landkreis":"Peine","datum":"25.04.2026","standNHN":"61.82","standGOK":"2.57","klasse":"Niedrigstwert unterschritten","lat":52.3602514183642,"lng":10.4008471365507},{"name":"Neufunnixsiel I","landkreis":"Wittmund","datum":"25.04.2026","standNHN":"0.17","standGOK":"2.5","klasse":"normal","lat":53.6680896189191,"lng":7.78844465719277},{"name":"Neustädter Moor","landkreis":"Diepholz","datum":"25.04.2026","standNHN":"37.10","standGOK":"1.89","klasse":"sehr niedrig","lat":52.5591415486892,"lng":8.64254505586188},{"name":"Nordel I","landkreis":"Nienburg (Weser)","datum":"25.04.2026","standNHN":"40.41","standGOK":"5.86","klasse":"sehr niedrig","lat":52.451702542256,"lng":8.71716855918739},{"name":"Norderney-Ost","landkreis":"Aurich","datum":"25.04.2026","standNHN":"1.72","standGOK":"6.99","klasse":"sehr niedrig","lat":53.7143438102632,"lng":7.24134878639906},{"name":"Nortmoor I","landkreis":"Leer","datum":"25.04.2026","standNHN":"1.13","standGOK":"2.49","klasse":"niedrig","lat":53.2531921270955,"lng":7.5500801742793},{"name":"Ohr 1","landkreis":"Hameln-Pyrmont","datum":"25.04.2026","standNHN":"65.22","standGOK":"20.02","klasse":"sehr niedrig","lat":52.0570500556408,"lng":9.34136991029904},{"name":"Ostenwalde I","landkreis":"Emsland","datum":"25.04.2026","standNHN":"29.99","standGOK":"5.14","klasse":"sehr niedrig","lat":52.8324478791422,"lng":7.56389089063736},{"name":"Osterfeine","landkreis":"Vechta","datum":"25.04.2026","standNHN":"38.66","standGOK":"1.58","klasse":"sehr niedrig","lat":52.5498422331979,"lng":8.3020736268189},{"name":"Osterforde","landkreis":"Friesland","datum":"25.04.2026","standNHN":"-","standGOK":"-","klasse":"-","lat":53.3776804662373,"lng":8.01830211201856},{"name":"Osterlindern 7/1","landkreis":"Cloppenburg","datum":"25.04.2026","standNHN":"31.04","standGOK":"7.82","klasse":"Niedrigstwert unterschritten","lat":52.8584080138308,"lng":7.80388723996823},{"name":"Otternhagen 4","landkreis":"Region Hannover","datum":"25.04.2026","standNHN":"41.04","standGOK":"0.89","klasse":"niedrig","lat":52.512506746732,"lng":9.51780592650006},{"name":"Pfalzdorfer Moor I","landkreis":"Aurich","datum":"25.04.2026","standNHN":"9.04","standGOK":"1.67","klasse":"sehr niedrig","lat":53.5029085287238,"lng":7.61698258880793},{"name":"Quendorf","landkreis":"Grafschaft Bentheim","datum":"25.04.2026","standNHN":"29.95","standGOK":"1.52","klasse":"niedrig","lat":52.3454084327162,"lng":7.1706742607132},{"name":"Raken I","landkreis":"Emsland","datum":"25.04.2026","standNHN":"13.00","standGOK":"6.61","klasse":"normal","lat":52.8026805582145,"lng":7.27344117999781},{"name":"Ramsloh","landkreis":"Cloppenburg","datum":"25.04.2026","standNHN":"2.18","standGOK":"0.65","klasse":"normal","lat":53.102760918705,"lng":7.67240855919708},{"name":"Rastede-Schniedershausen","landkreis":"Ammerland","datum":"25.04.2026","standNHN":"13.62","standGOK":"4.5","klasse":"niedrig","lat":53.2307418780931,"lng":8.2090051850239},{"name":"Rehburg","landkreis":"Nienburg (Weser)","datum":"25.04.2026","standNHN":"35.74","standGOK":"14.84","klasse":"Niedrigstwert unterschritten","lat":52.4878217389481,"lng":9.20686748302941},{"name":"Reinshagen I","landkreis":"Göttingen","datum":"25.04.2026","standNHN":"160.65","standGOK":"6.11","klasse":"normal","lat":51.5764722856041,"lng":9.70254933981629},{"name":"Remels","landkreis":"Leer","datum":"25.04.2026","standNHN":"4.92","standGOK":"3.69","klasse":"niedrig","lat":53.3087128516657,"lng":7.73958335239652},{"name":"Renzeler Moor","landkreis":"Diepholz","datum":"25.04.2026","standNHN":"36.84","standGOK":"1.71","klasse":"sehr niedrig","lat":52.5732089428674,"lng":8.77149288851374},{"name":"Rodenberg I","landkreis":"Schaumburg","datum":"25.04.2026","standNHN":"70.64","standGOK":"20.11","klasse":"Niedrigstwert unterschritten","lat":52.3087897546659,"lng":9.3745770889647},{"name":"Roenndeich UE 121","landkreis":"Stade","datum":"25.04.2026","standNHN":"-0.36","standGOK":"0.86","klasse":"niedrig","lat":53.6999235346936,"lng":9.25793018524158},{"name":"Ronnenberg II","landkreis":"Region Hannover","datum":"25.04.2026","standNHN":"61.85","standGOK":"1.19","klasse":"sehr niedrig","lat":52.3267103965201,"lng":9.64265557898126},{"name":"Schelmkappe","landkreis":"Cloppenburg","datum":"25.04.2026","standNHN":"20.01","standGOK":"2.3","klasse":"sehr niedrig","lat":52.7132892087856,"lng":7.81633246956505},{"name":"Schwege","landkreis":"Osnabrück","datum":"25.04.2026","standNHN":"57.28","standGOK":"1.35","klasse":"Niedrigstwert unterschritten","lat":52.0709665179904,"lng":7.96425610483668},{"name":"Schweringen I","landkreis":"Nienburg (Weser)","datum":"25.04.2026","standNHN":"16.18","standGOK":"4.5","klasse":"Niedrigstwert unterschritten","lat":52.7478783222442,"lng":9.17323265801936},{"name":"Sehlde","landkreis":"Wolfenbüttel","datum":"25.04.2026","standNHN":"115.09","standGOK":"1.91","klasse":"sehr niedrig","lat":52.051717865353,"lng":10.2625736923309},{"name":"Sillens","landkreis":"Wesermarsch","datum":"25.04.2026","standNHN":"0.61","standGOK":"0.79","klasse":"normal","lat":53.5628680019258,"lng":8.38061673520666},{"name":"Sonnenberg 1","landkreis":"Peine","datum":"25.04.2026","standNHN":"73.70","standGOK":"3.2","klasse":"sehr niedrig","lat":52.2438134504337,"lng":10.390362487652},{"name":"Stadt_BS_ME-007","landkreis":"Stadt Braunschweig (kreisfrei)","datum":"25.04.2026","standNHN":"74.88","standGOK":"3.62","klasse":"sehr niedrig","lat":52.2256338131376,"lng":10.5431650437253},{"name":"Steenfelde","landkreis":"Leer","datum":"25.04.2026","standNHN":"-0.23","standGOK":"2.06","klasse":"sehr niedrig","lat":53.1389122924085,"lng":7.43568933309352},{"name":"Steinfeld VEC","landkreis":"Vechta","datum":"25.04.2026","standNHN":"49.46","standGOK":"4.04","klasse":"sehr niedrig","lat":52.5850482192953,"lng":8.19474569252004},{"name":"Striepe","landkreis":"Grafschaft Bentheim","datum":"25.04.2026","standNHN":"18.79","standGOK":"6.41","klasse":"Niedrigstwert unterschritten","lat":52.4824742918901,"lng":6.72653953957024},{"name":"Sudwalde","landkreis":"Diepholz","datum":"25.04.2026","standNHN":"53.53","standGOK":"3.65","klasse":"niedrig","lat":52.7888522527876,"lng":8.81884762537664},{"name":"Sustrum","landkreis":"Emsland","datum":"25.04.2026","standNHN":"7.52","standGOK":"2.9","klasse":"normal","lat":52.9134312107859,"lng":7.26626054115307},{"name":"Tarmstedter Moor UWO 187","landkreis":"Rotenburg (Wümme)","datum":"25.04.2026","standNHN":"6.80","standGOK":"1.34","klasse":"Niedrigstwert unterschritten","lat":53.2070899256452,"lng":9.03971896422386},{"name":"Tjücher Wilde I","landkreis":"Aurich","datum":"25.04.2026","standNHN":"0.67","standGOK":"2.1","klasse":"normal","lat":53.5333100194608,"lng":7.31448398747391},{"name":"Twist","landkreis":"Emsland","datum":"25.04.2026","standNHN":"16.40","standGOK":"2.18","klasse":"niedrig","lat":52.6354890489427,"lng":7.06294474620179},{"name":"Twistringen","landkreis":"Diepholz","datum":"25.04.2026","standNHN":"48.20","standGOK":"7.59","klasse":"sehr niedrig","lat":52.7917984356761,"lng":8.64378641338354},{"name":"Utarp II Ollmoor","landkreis":"Wittmund","datum":"25.04.2026","standNHN":"2.09","standGOK":"1.54","klasse":"normal","lat":53.6055813797548,"lng":7.479826584789},{"name":"UWO 038/1 Everinghausen","landkreis":"Rotenburg (Wümme)","datum":"25.04.2026","standNHN":"10.97","standGOK":"1.37","klasse":"sehr niedrig","lat":53.0794823408618,"lng":9.19422484380347},{"name":"UWO 041 Reeßum","landkreis":"Rotenburg (Wümme)","datum":"25.04.2026","standNHN":"20.28","standGOK":"3.97","klasse":"sehr niedrig","lat":53.1355149697366,"lng":9.21629390408484},{"name":"UWO 055/1 Scheeßeler Holz","landkreis":"Rotenburg (Wümme)","datum":"25.04.2026","standNHN":"28.29","standGOK":"3.66","klasse":"sehr niedrig","lat":53.1605690972761,"lng":9.50324591982396},{"name":"UWO 072/1 N 21 Oyter Mühle","landkreis":"Verden","datum":"25.04.2026","standNHN":"10.48","standGOK":"6.86","klasse":"sehr niedrig","lat":53.0605042197799,"lng":9.042452222026},{"name":"UWO 113/1 Uphusen","landkreis":"Verden","datum":"25.04.2026","standNHN":"4.76","standGOK":"2.07","klasse":"niedrig","lat":53.0270663112858,"lng":8.95179423073576},{"name":"UWO 148 Hinnebeck","landkreis":"Osterholz","datum":"25.04.2026","standNHN":"4.39","standGOK":"2.36","klasse":"niedrig","lat":53.2544600218355,"lng":8.57291918031507},{"name":"Varrelbusch","landkreis":"Cloppenburg","datum":"25.04.2026","standNHN":"31.03","standGOK":"2.77","klasse":"niedrig","lat":52.9016804353848,"lng":8.0153953996148},{"name":"Vehs","landkreis":"Osnabrück","datum":"25.04.2026","standNHN":"25.37","standGOK":"1.66","klasse":"sehr niedrig","lat":52.6315931321553,"lng":7.94447617100343},{"name":"Vinte","landkreis":"Osnabrück","datum":"25.04.2026","standNHN":"51.62","standGOK":"2.52","klasse":"niedrig","lat":52.3983299902487,"lng":7.87264649078357},{"name":"Vögelsen F1","landkreis":"Lüneburg","datum":"25.04.2026","standNHN":"11.52","standGOK":"1.05","klasse":"sehr niedrig","lat":53.2893869462987,"lng":10.3419040785594},{"name":"Vollbüttel I","landkreis":"Gifhorn","datum":"25.04.2026","standNHN":"52.17","standGOK":"3.67","klasse":"Niedrigstwert unterschritten","lat":52.4405886528525,"lng":10.4848861349844},{"name":"Wahrenholz I","landkreis":"Gifhorn","datum":"25.04.2026","standNHN":"55.25","standGOK":"2.2","klasse":"sehr niedrig","lat":52.5864843434345,"lng":10.6030908271689},{"name":"Waldhaar","landkreis":"Emsland","datum":"25.04.2026","standNHN":"33.63","standGOK":"2.06","klasse":"sehr niedrig","lat":52.3771761703286,"lng":7.54987412760414},{"name":"Walle","landkreis":"Aurich","datum":"25.04.2026","standNHN":"4.19","standGOK":"0.98","klasse":"niedrig","lat":53.4786477593716,"lng":7.45141069001355},{"name":"Walsen","landkreis":"Diepholz","datum":"25.04.2026","standNHN":"34.68","standGOK":"2.45","klasse":"sehr niedrig","lat":52.7112817354407,"lng":8.46364945381801},{"name":"Warsingsfehn I","landkreis":"Leer","datum":"25.04.2026","standNHN":"-1.23","standGOK":"1.29","klasse":"Niedrigstwert unterschritten","lat":53.3336659556086,"lng":7.44735666037965},{"name":"Weddigeloh","landkreis":"Diepholz","datum":"25.04.2026","standNHN":"38.60","standGOK":"2.77","klasse":"sehr niedrig","lat":52.6721230697337,"lng":8.68168895441698},{"name":"Weese","landkreis":"Osnabrück","datum":"25.04.2026","standNHN":"43.50","standGOK":"2.17","klasse":"sehr niedrig","lat":52.4179532445806,"lng":7.73277212241206},{"name":"Wehnsen_1005","landkreis":"Region Hannover","datum":"25.04.2026","standNHN":"55.47","standGOK":"2.23","klasse":"Niedrigstwert unterschritten","lat":52.4309196949879,"lng":10.2490373339259},{"name":"Wendenborstel","landkreis":"Nienburg (Weser)","datum":"25.04.2026","standNHN":"26.91","standGOK":"2.13","klasse":"Niedrigstwert unterschritten","lat":52.6509366227835,"lng":9.42404320087807},{"name":"Wendhausen","landkreis":"Helmstedt","datum":"25.04.2026","standNHN":"75.69","standGOK":"2.35","klasse":"Niedrigstwert unterschritten","lat":52.329683201478,"lng":10.6514342600699},{"name":"Westdorf","landkreis":"Aurich","datum":"25.04.2026","standNHN":"-0.21","standGOK":"1.36","klasse":"normal","lat":53.6431729199966,"lng":7.3182290960231},{"name":"Westerhausen 9/3","landkreis":"Vechta","datum":"25.04.2026","standNHN":"36.68","standGOK":"1.65","klasse":"sehr niedrig","lat":52.5219074717879,"lng":8.06189478098259},{"name":"Westerholt","landkreis":"Oldenburg","datum":"25.04.2026","standNHN":"7.22","standGOK":"2.5","klasse":"sehr niedrig","lat":53.0789379638212,"lng":8.14486999374952},{"name":"Wettrup","landkreis":"Emsland","datum":"25.04.2026","standNHN":"27.14","standGOK":"1.58","klasse":"niedrig","lat":52.576340206896,"lng":7.58959995824478},{"name":"WHV, Ebkeriege-Fahrbereitschaft","landkreis":"Stadt Wilhelmshaven (kreisfrei)","datum":"25.04.2026","standNHN":"0.50","standGOK":"0.92","klasse":"normal","lat":53.5221189569675,"lng":8.06834557424145},{"name":"Wiepenkathen UE 19 FI","landkreis":"Stade","datum":"25.04.2026","standNHN":"3.24","standGOK":"1.06","klasse":"Niedrigstwert unterschritten","lat":53.581931528794,"lng":9.43270258240404},{"name":"Wingst-Zollbaum UE 116 FI","landkreis":"Cuxhaven","datum":"25.04.2026","standNHN":"-0.50","standGOK":"4.48","klasse":"sehr niedrig","lat":53.7359959018469,"lng":9.02108448516351},{"name":"Wirl F1","landkreis":"Lüchow-Dannenberg","datum":"25.04.2026","standNHN":"21.33","standGOK":"3.16","klasse":"sehr niedrig","lat":52.9588147792398,"lng":11.4802748290081},{"name":"Wistedt UE 45 FI","landkreis":"Rotenburg (Wümme)","datum":"25.04.2026","standNHN":"-","standGOK":"-","klasse":"-","lat":53.2542315895473,"lng":9.31449301977964},{"name":"Wistedt-Tostedt UE 35 FI","landkreis":"Harburg","datum":"25.04.2026","standNHN":"38.95","standGOK":"5.04","klasse":"sehr niedrig","lat":53.2714480947036,"lng":9.66105075168757},{"name":"Wöhningen","landkreis":"Lüchow-Dannenberg","datum":"25.04.2026","standNHN":"27.70","standGOK":"11.01","klasse":"niedrig","lat":52.9001453747785,"lng":10.94331720388},{"name":"Wohnste 177/3RS","landkreis":"Rotenburg (Wümme)","datum":"25.04.2026","standNHN":"33.36","standGOK":"7.17","klasse":"sehr niedrig","lat":53.3571516283506,"lng":9.53385684561443},{"name":"Woltrup-Wehbergen","landkreis":"Osnabrück","datum":"25.04.2026","standNHN":"34.86","standGOK":"2.48","klasse":"sehr niedrig","lat":52.5304643460896,"lng":7.95998034364986},{"name":"Wrestedt F1","landkreis":"Uelzen","datum":"25.04.2026","standNHN":"45.71","standGOK":"1.68","klasse":"sehr niedrig","lat":52.9030230928256,"lng":10.5771084293786},{"name":"Wulftener Wald I","landkreis":"Göttingen","datum":"25.04.2026","standNHN":"155.51","standGOK":"7.37","klasse":"Niedrigstwert unterschritten","lat":51.639329089405,"lng":10.183689298201},{"name":"Zasenbeck","landkreis":"Gifhorn","datum":"25.04.2026","standNHN":"78.16","standGOK":"2.34","klasse":"sehr niedrig","lat":52.6780715105697,"lng":10.8311397613553}];
+
+function fetchGwLive() {
+  gwLiveLoading = true;
+  setStatus('GW-Stände Live: lade aktuelle Daten…', true);
+
+  // 1. Versuch: offizielle Azure REST-API (aktuell, hat STA_ID für Ganglinien)
+  fetchGwLiveApi()
+    .then(function(stations) {
+      var today = new Date().toLocaleDateString('de-DE');
+      try {
+        localStorage.setItem(GW_LIVE_CACHE_KEY,  JSON.stringify(stations));
+        localStorage.setItem(GW_LIVE_CACHE_DATE, today);
+      } catch(e) {}
+      renderGwLive(stations);
+      setStatus('GW-Stände Live: ' + stations.length + ' Messstellen – aktuell (' + today + ')', false);
+    })
+    .catch(function(e1) {
+      console.warn('GW-Live API Fehler:', e1.message, '– versuche HTML-Scrape');
+      // 2. Versuch: HTML-Seite scrapen
+      fetch('https://www.grundwasserstandonline.nlwkn.niedersachsen.de/Messwerte')
+        .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+        .then(function(html) {
+          var stations = parseGwLiveHtml(html);
+          if (!stations.length) throw new Error('Kein Parse-Ergebnis');
+          var today = new Date().toLocaleDateString('de-DE');
+          try {
+            localStorage.setItem(GW_LIVE_CACHE_KEY,  JSON.stringify(stations));
+            localStorage.setItem(GW_LIVE_CACHE_DATE, today);
+          } catch(e) {}
+          renderGwLive(stations);
+          setStatus('GW-Stände Live: ' + stations.length + ' Messstellen – HTML (' + today + ')', false);
+        })
+        .catch(function() {
+          // 3. Fallback: eingebettete Daten
+          renderGwLive(GW_LIVE_STATIC);
+          setStatus('GW-Stände Live: ' + GW_LIVE_STATIC.length + ' Messstellen (Stand 25.04.2026, eingebettet)', false);
+        });
+    })
+    .finally(function() { gwLiveLoading = false; });
+}
+
+function parseGwLiveHtml(html) {
+  var parser = new DOMParser();
+  var doc = parser.parseFromString(html, 'text/html');
+  var rows = doc.querySelectorAll('table tr');
+  var stations = [];
+  rows.forEach(function(row) {
+    var cells = row.querySelectorAll('td');
+    if (cells.length < 11) return;
+    var lat = parseFloat(cells[10].textContent.trim().replace(',', '.'));
+    var lng = parseFloat(cells[9].textContent.trim().replace(',', '.'));
+    if (isNaN(lat) || isNaN(lng)) return;
+    stations.push({
+      name:      cells[0].textContent.trim(),
+      landkreis: cells[3].textContent.trim(),
+      datum:     cells[5].textContent.trim(),
+      standNHN:  cells[6].textContent.trim().replace(',', '.'),
+      standGOK:  cells[7].textContent.trim().replace(',', '.'),
+      klasse:    cells[8].textContent.trim(),
+      lat: lat, lng: lng
+    });
+  });
+  return stations;
+}
+
+function renderGwLive(stations) {
+  gwLiveLayer.clearLayers();
+  stations.forEach(function(s) {
+    var col   = gwLiveColor(s.klasse);
+    var klass = s.klasse === '-' ? 'keine Daten' : s.klasse;
+    var hasGanglinie = !!s.staId;
+    // Ganglinie: inline SVG wenn API-Daten (staId bekannt), sonst Direktlink zur Messstellenseite
+    var ganglinienBlock = hasGanglinie
+      ? '<div class="gw-chart" data-staid="' + s.staId + '" style="margin-top:6px;min-height:20px"></div>'
+      : '<div style="margin-top:6px"><a href="https://www.grundwasserstandonline.nlwkn.niedersachsen.de/Karte" ' +
+        'target="_blank" style="color:#00b4d8;font-size:10px">↗ Ganglinie auf NLWKN-Karte</a></div>';
+
+    var popup =
+      '<div style="font-family:monospace;font-size:12px;min-width:280px">' +
+      '<b style="color:' + col + '">● ' + s.name + '</b><br>' +
+      '<span style="color:#8b949e">' + s.landkreis + '</span><br>' +
+      '<hr style="border-color:#30363d;margin:4px 0">' +
+      (s.standNHN !== '-' ?
+        '<b style="color:#c9d1d9">' + s.standNHN + ' m NHN</b> &nbsp; ' +
+        '<span style="color:#8b949e">' + s.standGOK + ' m u. GOK</span><br>' : '') +
+      '<span style="color:' + col + ';font-weight:bold">' + klass + '</span><br>' +
+      '<span style="color:#555;font-size:10px">Stand: ' + s.datum + '</span>' +
+      (hasGanglinie ? '<div style="margin-top:3px"><a href="https://www.grundwasserstandonline.nlwkn.niedersachsen.de/Station/ID/' + s.staId + '" target="_blank" style="color:#00b4d8;font-size:10px">↗ Messstellenseite (Gesamtzeitraum)</a></div>' : '') +
+      ganglinienBlock +
+      '</div>';
+
+    var marker = L.marker([s.lat, s.lng], {icon: gwLiveIcon(s.klasse)})
+      .bindPopup(popup, {maxWidth: 310, minWidth: 290})
+      .addTo(gwLiveLayer);
+
+    if (hasGanglinie) {
+      marker.on('popupopen', function(e) {
+        var el = e.popup.getElement();
+        var chartDiv = el ? el.querySelector('.gw-chart') : null;
+        if (chartDiv) {
+          chartDiv.dataset.staid = s.staId;
+          loadGanglinie(s.staId, el, -365);
+        }
+      });
+    }
+  });
+}
+
+// ── Einklappbare Gruppen & Regionen ─────────────────────────────────────────
+function toggleGroup(header) {
+  header.classList.toggle('collapsed');
+  var content = header.nextElementSibling;
+  if (content) content.classList.toggle('collapsed');
+}
+
+function toggleRegion(header) {
+  header.classList.toggle('collapsed');
+  var content = header.nextElementSibling;
+  if (content) content.classList.toggle('collapsed');
+}
+
+
+</script>
+</body>
+</html>
